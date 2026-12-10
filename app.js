@@ -1,5 +1,5 @@
 'use strict';
-const VERSION = '2.4.0';
+const VERSION = '2.5.0';
 /* ID de cliente OAuth de Google (tipo "Aplicación web", proyecto "Mi quincena"). Es público: no es una clave secreta.
    Solo funciona desde los orígenes autorizados en Google Cloud (el link de GitHub Pages y localhost:8765). */
 const GOOGLE_CLIENT_ID = '495300128454-vp0l6u5gn0tsfm0iu6n8g0m8uj97r966.apps.googleusercontent.com';
@@ -175,6 +175,7 @@ function calc() {
   return { g, i, a, gh, por, rest: D.cuentas.reduce((t, x) => t + por[x.id], 0), base: ini + i + Math.max(0, a) };
 }
 function defPago(frec, desde) {
+  if (frec === 'variable') return null;
   const d = desde ? parseD(desde) : new Date();
   if (frec === 'mensual') return iso(fechaDia(d.getFullYear(), d.getMonth() + 1, d.getDate()));
   if (d.getDate() < 15) return iso(new Date(d.getFullYear(), d.getMonth(), 15));
@@ -239,7 +240,21 @@ function proximos(hasta) {
   }
   return out.sort((a, b) => a.fecha < b.fecha ? -1 : 1);
 }
-const pendientes = () => cfg ? proximos(cfg.pago) : [];
+/* ingresos variables: no hay fecha de pago, así que se miran los próximos 15 días y el ritmo de gasto */
+const VENTANA = 15;
+const esVariable = () => !!cfg && cfg.frec === 'variable';
+const sumarDias = (s, n) => { const x = parseD(s); x.setDate(x.getDate() + n); return iso(x); };
+const limite = () => esVariable() || !cfg.pago ? sumarDias(hoy(), VENTANA) : cfg.pago;
+const antesDe = () => esVariable() || !cfg.pago ? `en los próximos ${VENTANA} días` : `antes del ${corta(cfg.pago)}`;
+/* cuánto gastas al día en promedio en los últimos 30 días (necesita al menos 5 días de datos) */
+function ritmo() {
+  const h = hoy(), desde = sumarDias(h, -29);
+  const ms = movs.filter(m => m.fecha >= desde && (m.tipo === 'gasto' || (m.tipo === 'pago' && !esTarjetaId(m.credito))));
+  if (!ms.length) return 0;
+  const primero = ms.reduce((a, m) => m.fecha < a ? m.fecha : a, h), n = dias(primero, h) + 1;
+  return n < 5 ? 0 : ms.reduce((t, m) => t + m.monto, 0) / n;
+}
+const pendientes = () => cfg ? proximos(limite()) : [];
 function autoCobros() {
   /* anota solos los pagos fijos y cuotas marcados como "se cobra solo" cuya fecha ya llegó */
   if (!cfg) return 0; let n = 0; const h = hoy();
@@ -289,20 +304,21 @@ function renderQuincena() {
     $('heroWarn').innerHTML = '<button type="button" class="start" id="heroStart">Empezar</button>';
     $('heroStart').onclick = () => abrirBienvenida(0);
   } else {
-    const k = calc(), d = dias(hoy(), cfg.pago), dl = Math.max(1, d + 1), pend = pendientes(), porPagar = pend.reduce((t, p) => t + p.monto, 0), libre = k.rest - porPagar;
+    const k = calc(), vari = esVariable(), d = vari || !cfg.pago ? 0 : dias(hoy(), cfg.pago), dl = Math.max(1, d + 1), pend = pendientes(), porPagar = pend.reduce((t, p) => t + p.monto, 0), libre = k.rest - porPagar;
     $('heroMas').hidden = false;
     $('heroLbl').textContent = k.rest >= 0 ? 'Disponible' : 'Te pasaste por';
     animNum(k.rest); $('heroNum').className = 'big num' + (k.rest < 0 ? ' neg' : '');
-    $('heroDaily').innerHTML = libre > 0 ? `<b class="num">${esc(fmt(libre / dl))}</b> al día para gastar · ${dl === 1 ? 'último día' : esc(dl + ' días')}` : (k.rest > 0 ? 'Lo que tienes se va en los pagos que vienen' : 'Sin saldo hasta el pago');
+    if (vari) { const r = ritmo(), n = r > 0 ? Math.floor(libre / r) : 0; $('heroDaily').innerHTML = libre <= 0 ? (k.rest > 0 ? 'Lo que tienes se va en los pagos que vienen' : 'Sin saldo por ahora') : r > 0 ? `A tu ritmo te alcanza para <b class="num">${n} ${n === 1 ? 'día' : 'días'}</b> · gastas unos ${esc(fmt(r))} al día` : 'Anota tus gastos unos días y te digo para cuánto te alcanza'; }
+    else $('heroDaily').innerHTML = libre > 0 ? `<b class="num">${esc(fmt(libre / dl))}</b> al día para gastar · ${dl === 1 ? 'último día' : esc(dl + ' días')}` : (k.rest > 0 ? 'Lo que tienes se va en los pagos que vienen' : 'Sin saldo hasta el pago');
     const c = $('heroCompro');
-    if (porPagar > 0) { c.hidden = false; c.innerHTML = `<span>Por pagar antes del ${esc(corta(cfg.pago))}: <b class="num">${esc(fmt(porPagar))}</b></span><span>Ver</span>`; }
+    if (porPagar > 0) { c.hidden = false; c.innerHTML = `<span>Por pagar ${esc(antesDe())}: <b class="num">${esc(fmt(porPagar))}</b></span><span>Ver</span>`; }
     else c.hidden = true;
     $('heroBar').style.width = (k.base > 0 ? Math.min(100, k.g / k.base * 100) : 0) + '%';
     $('heroGastado').textContent = `Gastado ${fmt(k.g)}`;
     $('heroHoy').textContent = `Hoy ${fmt(k.gh)}`;
     $('heroCtas').innerHTML = D.cuentas.map(x => `<div class="cta"><span>${esc(x.n)}</span><b class="num${k.por[x.id] < 0 ? ' neg' : ''}${prevPor[x.id] !== undefined && prevPor[x.id] !== k.por[x.id] ? ' flash' : ''}">${esc(fmt(k.por[x.id]))}</b></div>`).join('');
     prevPor = { ...k.por };
-    $('heroWarn').innerHTML = d < 0 ? '<p class="aviso">Ya pasó la fecha de pago. Empieza la quincena nueva en Ajustes.</p>' : '';
+    $('heroWarn').innerHTML = !vari && d < 0 ? '<p class="aviso">Ya pasó la fecha de pago. Empieza la quincena nueva en Ajustes.</p>' : '';
   }
   renderProximos(); renderCorreoAviso(); renderCats(); renderLista(); renderRevisar(); renderAhorro();
 }
@@ -316,12 +332,12 @@ function filaPago(p) {
 }
 function renderProximos() {
   const b = $('proxBox'); if (!cfg) { b.innerHTML = ''; return; }
-  const lista = proximos(sumarMeses(cfg.pago, 0));
+  const lista = proximos(limite());
   if (!lista.length) {
-    b.innerHTML = (D.fijos.length || D.creditos.length) ? `<h2 class="st">Próximos pagos</h2><div class="box"><p class="empty">Nada pendiente antes del ${esc(corta(cfg.pago))}.</p></div>` : '';
+    b.innerHTML = (D.fijos.length || D.creditos.length) ? `<h2 class="st">Próximos pagos</h2><div class="box"><p class="empty">Nada pendiente ${esc(antesDe())}.</p></div>` : '';
     return;
   }
-  b.innerHTML = `<h2 class="st">Antes del ${esc(corta(cfg.pago))}</h2><div class="grp">${lista.map(filaPago).join('')}</div>`;
+  b.innerHTML = `<h2 class="st">${esVariable() ? 'Próximos ' + VENTANA + ' días' : 'Antes del ' + esc(corta(cfg.pago))}</h2><div class="grp">${lista.map(filaPago).join('')}</div>`;
 }
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-pagar]'); if (!b) return;
@@ -522,7 +538,8 @@ function abrirCfg() {
   $('saldosBox').innerHTML = [...D.cuentas.map(c => [c.id, c.id === 'ahorros' ? 'Cuenta Bancolombia' : c.n]), [AHORRO, 'Mis ahorros']].map(([c, full]) => { const v = k.por[c]; return `<div class="pair"><label for="s-${esc(c)}">${esc(full)}</label><input id="s-${esc(c)}" class="money" data-signed="1" inputmode="numeric" autocomplete="off" placeholder="$ 0" value="${v ? esc((v < 0 ? '-' : '') + miles(Math.abs(v))) : ''}"></div>`; }).join('');
   $('cfgMeta').value = cfg.meta ? miles(cfg.meta) : '';
   $('cfgFrec').value = cfg.frec || 'quincenal';
-  $('cfgPago').value = dias(hoy(), cfg.pago) >= 0 ? cfg.pago : defPago(cfg.frec);
+  $('cfgPago').value = cfg.pago && dias(hoy(), cfg.pago) >= 0 ? cfg.pago : (defPago(cfg.frec) || '');
+  pintarFrecCfg();
   pintarCfgCuentas(); pintarCorreoCfg();
   $('ver').textContent = 'Versión ' + VERSION;
   abrirSheet('shCfg');
@@ -550,14 +567,15 @@ $('cfgCuentas').addEventListener('click', e => {
 });
 const leerSaldos = () => Object.fromEntries([...D.cuentas.map(c => c.id), AHORRO].map(c => [c, signed(($('s-' + c) || {}).value)]));
 $('btnAjustes').onclick = () => abrirCfg();
-$('cfgFrec').onchange = () => { $('cfgPago').value = defPago($('cfgFrec').value); };
+function pintarFrecCfg() { const v = $('cfgFrec').value === 'variable'; $('cfgPagoRow').hidden = v; $('btnNueva').textContent = v ? 'Empezar periodo nuevo' : 'Empezar quincena nueva'; }
+$('cfgFrec').onchange = () => { $('cfgPago').value = defPago($('cfgFrec').value) || ''; pintarFrecCfg(); };
 $('btnNueva').onclick = () => {
-  const p = $('cfgPago').value; if (!p) { $('cfgPago').focus(); return; }
+  const vf = $('cfgFrec').value === 'variable', p = vf ? null : $('cfgPago').value; if (!vf && !p) { $('cfgPago').focus(); return; }
   const { [AHORRO]: ahorro, ...s } = leerSaldos();
   store.setCfg({ ...cfg, saldos: s, ahorro, meta: digits($('cfgMeta').value), pago: p, frec: $('cfgFrec').value, desde: Date.now() });
   cerrarSheets(); toast(`Quincena nueva: ${fmt(Object.values(s).reduce((a, b) => a + b, 0))}`);
 };
-$('btnFecha').onclick = () => { const p = $('cfgPago').value; if (!p) return; store.setCfg({ ...cfg, pago: p, frec: $('cfgFrec').value, meta: digits($('cfgMeta').value) }); cerrarSheets(); toast('Cambios guardados'); };
+$('btnFecha').onclick = () => { const vf = $('cfgFrec').value === 'variable', p = vf ? null : $('cfgPago').value; if (!vf && !p) return; store.setCfg({ ...cfg, pago: p, frec: $('cfgFrec').value, meta: digits($('cfgMeta').value) }); cerrarSheets(); toast('Cambios guardados'); };
 $('btnCuadrar').onclick = () => {
   const k = calc(), s = leerSaldos(); let n = 0;
   for (const c of [...D.cuentas.map(c => c.id), AHORRO]) { const dif = s[c] - k.por[c]; if (dif !== 0) { n++; D.movs.push({ id: nuevoId(), tipo: 'ajuste', monto: dif, cuenta: c, cat: 'ajuste', nota: 'Cuadre con el banco', fecha: hoy(), ts: Date.now() + n }); } }
@@ -1149,11 +1167,12 @@ const OBP = {
     $('obSig').onclick = () => { if (sel.some(x => !x.monto || !x.dia)) { toast('Pon cuánto y qué día para cada pago, o quítalo'); return; } sigOB(); };
   },
   pago(b, f) {
-    b.innerHTML = `<h2>¿Cada cuánto te pagan?</h2><p>Con esto calculamos cuánto puedes gastar al día hasta el próximo pago.</p><div class="opc" id="obOp">${opcion('quincenal', OB.frec, 'Cada quincena', 'El 15 y el último día del mes, más o menos')}${opcion('mensual', OB.frec, 'Cada mes', 'Una vez al mes')}</div><div class="grpin" style="margin-top:16px"><div class="pair"><label for="obFecha">Próximo pago</label><input class="in" id="obFecha" type="date" value="${esc(OB.pago)}"></div></div>`;
+    const vari = OB.frec === 'variable';
+    b.innerHTML = `<h2>¿Cada cuánto te llega plata?</h2><p>${vari ? 'Sin problema: la app mira cuánto gastas al día y te dice para cuántos días te alcanza.' : 'Con esto calculamos cuánto puedes gastar al día hasta el próximo pago.'}</p><div class="opc" id="obOp">${opcion('quincenal', OB.frec, 'Cada quincena', 'El 15 y el último día del mes, más o menos')}${opcion('mensual', OB.frec, 'Cada mes', 'Una vez al mes')}${opcion('variable', OB.frec, 'Cuando me llega', 'No tengo un pago fijo: recibo plata cada que puedo')}</div>${vari ? '' : `<div class="grpin" style="margin-top:16px"><div class="pair"><label for="obFecha">Próximo pago</label><input class="in" id="obFecha" type="date" value="${esc(OB.pago || '')}"></div></div>`}`;
     f.innerHTML = pie('Seguir');
     $('obOp').onclick = e => { const t = e.target.closest('[data-op]'); if (!t) return; OB.frec = t.dataset.op; OB.pago = defPago(OB.frec); OBP.pago(b, f); };
-    $('obFecha').onchange = e => { OB.pago = e.target.value; };
-    $('obSig').onclick = () => { if (!OB.pago || dias(hoy(), OB.pago) < 0) { toast('Escoge una fecha de hoy en adelante'); return; } sigOB(); };
+    const fe = $('obFecha'); if (fe) fe.onchange = e => { OB.pago = e.target.value; };
+    $('obSig').onclick = () => { if (OB.frec !== 'variable' && (!OB.pago || dias(hoy(), OB.pago) < 0)) { toast('Escoge una fecha de hoy en adelante'); return; } sigOB(); };
   },
   correo(b, f) {
     const listo = Correo.listo();
@@ -1171,7 +1190,7 @@ const OBP = {
   listo(b, f) {
     guardarBienvenida();
     const k = calc(), pend = pendientes().reduce((t, p) => t + p.monto, 0);
-    b.innerHTML = escenaHTML(fmt(0), 'disponible') + `<h2>${OB.nombre ? esc(OB.nombre.split(' ')[0]) + ', ya' : 'Ya'} está.</h2><div class="resu"><div><span>Disponible</span><b class="num">${esc(fmt(k.rest))}</b></div>${pend ? `<div><span>Por pagar antes del ${esc(corta(cfg.pago))}</span><b class="num">${esc(fmt(pend))}</b></div>` : ''}${D.creditos.length ? `<div><span>Créditos</span><b>${D.creditos.length}</b></div>` : ''}${k.por[AHORRO] ? `<div><span>Ahorros</span><b class="num">${esc(fmt(k.por[AHORRO]))}</b></div>` : ''}</div>`;
+    b.innerHTML = escenaHTML(fmt(0), 'disponible') + `<h2>${OB.nombre ? esc(OB.nombre.split(' ')[0]) + ', ya' : 'Ya'} está.</h2><div class="resu"><div><span>Disponible</span><b class="num">${esc(fmt(k.rest))}</b></div>${pend ? `<div><span>Por pagar ${esc(antesDe())}</span><b class="num">${esc(fmt(pend))}</b></div>` : ''}${D.creditos.length ? `<div><span>Créditos</span><b>${D.creditos.length}</b></div>` : ''}${k.por[AHORRO] ? `<div><span>Ahorros</span><b class="num">${esc(fmt(k.por[AHORRO]))}</b></div>` : ''}</div>`;
     const cf = $('obCifra'); setTimeout(() => contar(cf, k.rest, 1400), RM ? 0 : 1100); escenaAnimar(b.querySelector('.escena'), 'listo');
     const conectar = OB.auto === 'si' && Correo.listo() && !D.correo.activo;
     f.innerHTML = conectar ? pie('Conectar mi correo') + '<button type="button" class="btn2" id="obFin">Después</button>' : pie('Ir a mi quincena');

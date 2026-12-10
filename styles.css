@@ -287,7 +287,7 @@ html.oculta .fondo i,html.oculta .escena .gira,html.oculta .escena .respira,html
 
 /* ---------- brillo del color de cada banco ---------- */
 .chips button.glow{--g:#a2a2ab;background:#17171b;box-shadow:0 0 0 1px color-mix(in srgb,var(--g) 50%,transparent),0 0 16px -3px color-mix(in srgb,var(--g) 55%,transparent);transition:transform .12s,background-color .25s,color .25s,box-shadow .3s}
-.chips button.glow[aria-pressed=true]{background:#f7f7fa;color:#000;box-shadow:0 0 0 1.5px var(--g),0 0 22px -2px color-mix(in srgb,var(--g) 80%,transparent),0 0 48px -10px var(--g)}
+.chips button.glow[aria-pressed=true]{background:linear-gradient(135deg,color-mix(in srgb,var(--g) 38%,#0c0c10),color-mix(in srgb,var(--g) 16%,#0c0c10));color:#fff;box-shadow:0 0 0 1.5px var(--g),0 0 22px -2px color-mix(in srgb,var(--g) 80%,transparent),0 0 48px -10px var(--g)}
 @media (hover:hover) and (pointer:fine){.chips button.glow:hover{box-shadow:0 0 0 1px var(--g),0 0 22px -3px color-mix(in srgb,var(--g) 75%,transparent)}}
 .chips button .x{width:14px;height:14px;margin-left:2px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;opacity:.55}
 .masMetodo{display:inline-flex;align-items:center;gap:8px;min-height:36px;border-radius:999px;padding:0 16px 0 12px;font-size:15px;color:var(--acc);background:transparent;border:1px dashed color-mix(in srgb,var(--acc) 55%,transparent)}
@@ -297,12 +297,12 @@ html.oculta .fondo i,html.oculta .escena .gira,html.oculta .escena .respira,html
 /* tus métodos: los que escoges suben aquí, cada uno con su brillo y su saldo */
 .mis{display:grid;gap:10px;min-height:56px}
 .misVacio{margin:0;display:grid;place-items:center;min-height:56px;border-radius:18px;border:1px dashed #ffffff22;color:var(--mute);font-size:15px}
-.mi{--g:#a2a2ab;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,8.5em) 36px;align-items:center;gap:8px;padding:6px 6px 6px 18px;border-radius:18px;background:#f7f7fa;color:#000;box-shadow:0 0 0 1.5px var(--g),0 0 24px -4px color-mix(in srgb,var(--g) 80%,transparent),0 0 52px -14px var(--g)}
+.mi{--g:#a2a2ab;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,8.5em) 36px;align-items:center;gap:8px;padding:6px 6px 6px 18px;border-radius:18px;background:linear-gradient(135deg,color-mix(in srgb,var(--g) 34%,#0c0c10),color-mix(in srgb,var(--g) 12%,#0c0c10));color:#fff;box-shadow:0 0 0 1.5px var(--g),0 0 24px -4px color-mix(in srgb,var(--g) 80%,transparent),0 0 52px -14px var(--g)}
 .miN{font-weight:600;font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.mi .in{color:#000;font-weight:600}
-.mi .in::placeholder{color:#00000055}
-.miX{min-height:36px;width:36px;padding:0;border-radius:50%;display:grid;place-items:center;color:#00000080}
-.miX:active{background:#0000000f}
+.mi .in{color:#fff;font-weight:600}
+.mi .in::placeholder{color:#ffffff55}
+.miX{min-height:36px;width:36px;padding:0;border-radius:50%;display:grid;place-items:center;color:#ffffffa0}
+.miX:active{background:#ffffff14}
 .buscar{margin:0 0 6px}
 .ob{background:#000}
 .ob::before,.ob::after{content:"";position:fixed;width:80vmax;height:80vmax;border-radius:50%;opacity:.2;pointer-events:none;z-index:-1}
