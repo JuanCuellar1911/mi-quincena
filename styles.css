@@ -316,3 +316,58 @@ html.oculta .ob::before,html.oculta .ob::after{animation-play-state:paused}
 .pegar svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .pegarTxt{min-height:96px;padding:12px 14px;line-height:1.4;resize:vertical;margin:0 0 4px}
 #pegarBox{margin-bottom:8px}
+
+/* ---------- instalar: aviso en inicio ---------- */
+.instGlow{position:relative;padding:12px 8px 12px 12px;border:1px solid #ffffff14;box-shadow:0 0 30px -12px #4f9dff,0 0 40px -18px #ff2d55}
+.instIco{width:44px;height:44px;border-radius:11px;flex:none;box-shadow:0 4px 14px -4px #000}
+.inst p b{display:block;color:var(--ink);font-size:15px}
+.inst p span{color:var(--mute);font-size:13px;line-height:1.35;display:block}
+
+/* ---------- instalar: guía con celular de ejemplo ---------- */
+.demo{display:grid;place-items:center;padding:6px 0 14px}
+.tel{width:168px;height:300px;border-radius:30px;padding:7px;background:#0b0b0e;box-shadow:0 0 0 1.5px #ffffff22,0 18px 50px -18px #4f9dffaa,0 0 60px -20px #ff2d5588}
+.pant{position:relative;width:100%;height:100%;border-radius:24px;overflow:hidden;background:#141418}
+.barra{position:absolute;left:8px;right:8px;top:10px;height:22px;border-radius:11px;background:#25252c;display:flex;align-items:center;justify-content:center}
+.url{font-size:9px;color:#9a9aa4}
+.tel.ios .barra{top:auto;bottom:40px}
+.tres{position:absolute;right:7px;top:5px;width:3px;height:12px;background:radial-gradient(circle,#ddd 1.3px,transparent 1.6px) 0 0/3px 4px repeat-y}
+.cont{position:absolute;left:12px;right:12px;top:44px;display:grid;gap:9px}
+.tel.ios .cont{top:16px}
+.cont i{display:block;height:9px;border-radius:5px;background:#24242b}
+.cont i.corta{width:60%}
+.tool{position:absolute;left:0;right:0;bottom:0;height:34px;display:flex;justify-content:space-around;align-items:center;background:#1b1b21}
+.tool i{width:12px;height:12px;border-radius:3px;background:#3a3a44}
+.tool .comp{width:16px;height:16px;border-radius:4px;border:2px solid #4f9dff;position:relative}
+.tool .comp::after{content:"";position:absolute;left:50%;top:-6px;width:2px;height:10px;margin-left:-1px;background:#4f9dff}
+.hoja{position:absolute;left:6px;right:6px;bottom:6px;padding:8px;border-radius:16px;background:#22222a;display:grid;gap:4px;transform:translateY(115%);transition:transform .5s var(--spring)}
+.tel.android .hoja{left:auto;right:8px;bottom:auto;top:30px;width:118px;transform:scale(.4);transform-origin:top right;opacity:0;transition:transform .45s var(--spring),opacity .25s}
+.op{display:flex;align-items:center;gap:6px;font-size:9.5px;color:#c9c9d1;padding:6px;border-radius:8px}
+.op i{width:10px;height:10px;border-radius:3px;background:#3d3d47;flex:none}
+.op.meta{color:#fff;background:#4f9dff26;box-shadow:inset 0 0 0 1px #4f9dff88}
+.op.meta i{background:#4f9dff}
+.inicio{position:absolute;inset:0;padding:30px 16px;display:grid;grid-template-columns:repeat(3,1fr);gap:16px;align-content:start;background:radial-gradient(circle at 30% 20%,#2a1a3a,#0d0d14 70%);opacity:0;transition:opacity .4s}
+.inicio i{aspect-ratio:1;border-radius:10px;background:#ffffff1c}
+.inicio img{width:100%;border-radius:10px;transform:scale(0);transition:transform .6s var(--spring) .2s;box-shadow:0 0 18px #4f9dffaa}
+.dedo{position:absolute;width:26px;height:26px;border-radius:50%;background:#ffffff40;box-shadow:0 0 0 2px #fff9;left:calc(50% - 13px);bottom:4px;transition:left .5s var(--ease),top .5s var(--ease),bottom .5s var(--ease),opacity .3s;animation:toque 1.2s ease-out infinite}
+@keyframes toque{0%{box-shadow:0 0 0 2px #fff9,0 0 0 0 #ffffff55}70%{box-shadow:0 0 0 2px #fff9,0 0 0 12px #ffffff00}100%{box-shadow:0 0 0 2px #fff9,0 0 0 0 #ffffff00}}
+.tel.android .dedo{left:auto;right:0;bottom:auto;top:8px}
+/* paso 2: se abre la hoja y el dedo va a "Agregar a inicio" / "Instalar app" */
+.demo[data-e="1"] .hoja{transform:none;opacity:1}
+.demo[data-e="1"] .tel.ios .dedo{bottom:14px;left:calc(50% - 13px)}
+.demo[data-e="1"] .tel.android .dedo{top:96px;right:30px}
+/* paso 3: aparece la app en el inicio */
+.demo[data-e="2"] .inicio{opacity:1}
+.demo[data-e="2"] .inicio img{transform:scale(1)}
+.demo[data-e="2"] .dedo{opacity:0}
+.pasosIn{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.pasosIn li{display:grid;grid-template-columns:28px minmax(0,1fr);gap:10px;align-items:center;padding:10px 12px;border-radius:14px;background:var(--fill);color:var(--mute);font-size:15px;transition:background-color .3s,color .3s,box-shadow .3s}
+.pasosIn li.on{background:#4f9dff1f;color:var(--ink);box-shadow:inset 0 0 0 1px #4f9dff66,0 0 22px -10px #4f9dff}
+.pasosIn b{color:var(--ink)}
+.nro{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:14px;background:#2a2a31;color:#fff}
+.pasosIn li.on .nro{background:#4f9dff}
+.icoIn{width:16px;height:16px;vertical-align:-3px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.pasosIn .icoIn circle{fill:currentColor;stroke:none}
+.datosNota{margin:14px 0 0;padding:12px 14px;border-radius:14px;font-size:14px;color:var(--mute);background:#32d74b14;box-shadow:inset 0 0 0 1px #32d74b44}
+.datosNota b{color:#fff}
+#inAcciones .go,#inAcciones .btn1,#inAcciones .btn2{margin-top:12px}
+@media (prefers-reduced-motion:reduce){.dedo{animation:none}}

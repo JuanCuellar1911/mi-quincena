@@ -138,6 +138,7 @@
     <button class="btn2" type="button" id="btnImport">Restaurar un respaldo</button>
     <input type="file" id="fileImport" accept="application/json,.json" hidden>
     <p class="hint">Tus datos viven solo en este celular. Guarda un respaldo de vez en cuando, por si lo cambias o se borra la app.</p>
+    <button class="btn2" type="button" id="btnInstalar">Instalar la app en el celular</button>
     <button class="btn2" type="button" id="btnBienvenida">Ver la bienvenida otra vez</button>
     <p class="ver" id="ver"></p>
   </div>
@@ -258,6 +259,18 @@
     <input class="nota buscar" id="mtBuscar" placeholder="Busca tu banco o escribe otro" autocomplete="off" aria-label="Buscar banco o billetera">
     <div id="mtLista"></div>
     <button type="button" class="btn1" id="mtOtro" hidden><span id="mtOtroTxt"></span></button>
+  </div>
+</div>
+
+<!-- ============ HOJA: CÓMO INSTALAR ============ -->
+<div class="sheet alto" id="shInst" role="dialog" aria-modal="true" aria-labelledby="inTitle">
+  <div class="panel">
+    <div class="grab"></div>
+    <div class="ph"><span></span><h2 id="inTitle">Instala la app</h2><button class="link" type="button" data-close>Listo</button></div>
+    <div class="demo" id="inDemo" aria-hidden="true"></div>
+    <ol class="pasosIn" id="inPasos"></ol>
+    <p class="datosNota" id="inDatos"></p>
+    <div id="inAcciones"></div>
   </div>
 </div>
 

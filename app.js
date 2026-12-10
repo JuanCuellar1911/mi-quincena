@@ -1,5 +1,5 @@
 'use strict';
-const VERSION = '2.5.0';
+const VERSION = '2.6.0';
 /* ID de cliente OAuth de Google (tipo "Aplicación web", proyecto "Mi quincena"). Es público: no es una clave secreta.
    Solo funciona desde los orígenes autorizados en Google Cloud (el link de GitHub Pages y localhost:8765). */
 const GOOGLE_CLIENT_ID = '495300128454-vp0l6u5gn0tsfm0iu6n8g0m8uj97r966.apps.googleusercontent.com';
@@ -1101,7 +1101,8 @@ function entradaTexto(b, f) {
 const OBP = {
   hola(b, f) {
     b.innerHTML = escenaHTML(fmt(0), 'para gastar hoy', true) + `<h2 aria-label="Tu quincena, clara."><span aria-hidden="true">${'Tu quincena, clara.'.split(' ').map(w => `<span class="pal"><span>${w}</span></span>`).join(' ')}</span></h2><p>Ve cuánto te queda, cuánto puedes gastar al día, qué pagos se vienen y cuánto debes. Configurarla toma unos dos minutos.</p>`;
-    f.innerHTML = pie('Empezar') + (cfg ? '' : '<button type="button" class="btn2" id="obRest">Tengo un respaldo</button>');
+    f.innerHTML = pie('Empezar') + (!cfg && ios && standalone ? '<button type="button" class="btn1" id="obPegarDatos">Pegar mis datos de Safari</button>' : '') + (!cfg && ios && !standalone ? '<button type="button" class="btn1" id="obInstalar">Instalar primero (recomendado)</button>' : '') + (cfg ? '' : '<button type="button" class="btn2" id="obRest">Tengo un respaldo</button>');
+    const pd = $('obPegarDatos'), oi = $('obInstalar'); if (pd) pd.onclick = () => pegarDatos(); if (oi) oi.onclick = () => abrirInstalar();
     if (RM) contar($('obCifra'), 48500, 0); else { escenaAnimar(b.querySelector('.escena'), 'hola'); entradaTexto(b, f); }
     $('obSig').onclick = sigOB; const r = $('obRest'); if (r) r.onclick = () => $('fileImport').click();
   },
@@ -1242,12 +1243,81 @@ document.querySelector('.tabs').addEventListener('click', e => { const b = e.tar
 
 /* ============================================================ instalar en pantalla de inicio */
 const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
-const ios = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const UA = navigator.userAgent;
+const ios = /iphone|ipad|ipod/i.test(UA) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const android = /android/i.test(UA);
+/* navegador metido dentro de otra app (WhatsApp, Instagram…) o un navegador que no es Safari en iPhone */
+const enApp = /FBAN|FBAV|Instagram|WhatsApp|Line\/|TikTok|Snapchat|; wv\)/i.test(UA);
+const iosOtro = ios && (/CriOS|FxiOS|EdgiOS|OPiOS|GSA\//i.test(UA) || enApp);
 let promptInst = null;
-function avisoInstalar(html) { if (standalone || mem('mq-noinst')) return; $('instalar').innerHTML = `<div class="inst">${html}<button type="button" class="x" id="instX" aria-label="Cerrar aviso"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>`; $('instX').onclick = () => { mem('mq-noinst', '1'); $('instalar').innerHTML = ''; }; }
-if (ios) avisoInstalar('<p>Instálala: toca <b>Compartir</b> y luego <b>Agregar a inicio</b>.</p>');
-window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); promptInst = e; avisoInstalar('<p>Instálala para usarla como app, también sin internet.</p><button type="button" class="ok" id="instOk">Instalar</button>'); const b = $('instOk'); if (b) b.onclick = async () => { promptInst.prompt(); await promptInst.userChoice; promptInst = null; $('instalar').innerHTML = ''; }; });
-window.addEventListener('appinstalled', () => { $('instalar').innerHTML = ''; });
+const icoCompartir = '<svg class="icoIn" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M7.5 7.5 12 3l4.5 4.5"/><path d="M6 10.5H5a1.5 1.5 0 0 0-1.5 1.5v7.5A1.5 1.5 0 0 0 5 21h14a1.5 1.5 0 0 0 1.5-1.5V12A1.5 1.5 0 0 0 19 10.5h-1"/></svg>';
+const icoMenu = '<svg class="icoIn" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="12" cy="19" r="1.6"/></svg>';
+/* lo que pasa con los datos al instalar: en Android se comparten; en iPhone la app del inicio empieza vacía */
+function notaDatos() {
+  if (android || (!ios && !android)) return '<b>No tienes que registrarte de nuevo.</b> Todo lo que ya anotaste aparece en la app instalada.';
+  return cfg ? '<b>En iPhone, la app del inicio empieza vacía.</b> Para no registrarte de nuevo: toca <b>Copiar mis datos</b> aquí, abre la app desde su ícono y toca <b>Pegar mis datos</b>.'
+    : '<b>Instálala primero y configúrala desde el ícono.</b> Así te registras una sola vez.';
+}
+function pasosInstalar() {
+  if (android && promptInst) return { tipo: 'android', pasos: ['Toca <b>Instalar ahora</b> aquí abajo', 'Confirma en la ventana del celular', 'Ábrela desde su ícono en tu inicio'] };
+  if (android) return { tipo: 'android', pasos: [`${enApp ? 'Primero toca <b>Abrir en Chrome</b>. Luego t' : 'T'}oca el menú ${icoMenu} arriba a la derecha`, 'Toca <b>Instalar app</b> o <b>Agregar a pantalla principal</b>', 'Confirma con <b>Instalar</b> y ábrela desde su ícono'] };
+  if (iosOtro) return { tipo: 'ios', pasos: [`Toca el menú y escoge <b>Abrir en Safari</b>, o copia el link y pégalo en Safari`, `En Safari toca ${icoCompartir} <b>Compartir</b> (puede estar dentro de los <b>···</b>)`, 'Toca <b>Agregar a inicio</b> y luego <b>Agregar</b>'] };
+  if (ios) return { tipo: 'ios', pasos: [`Toca ${icoCompartir} <b>Compartir</b> abajo (puede estar dentro de los <b>···</b>)`, 'Baja y toca <b>Agregar a inicio</b>', 'Toca <b>Agregar</b> y ábrela desde su ícono'] };
+  return { tipo: 'android', pasos: ['En Chrome o Edge, toca el ícono de instalar en la barra de direcciones', 'Confirma con <b>Instalar</b>', 'Ábrela desde tus aplicaciones'] };
+}
+const demoHTML = tipo => `<div class="tel ${tipo}"><div class="pant">
+  <div class="barra"><span class="url">mi-quincena</span>${tipo === 'android' ? '<span class="tres"></span>' : ''}</div>
+  <div class="cont"><i></i><i></i><i class="corta"></i><i></i><i class="corta"></i></div>
+  <div class="hoja"><div class="op"><i></i>Copiar</div><div class="op"><i></i>Agregar a favoritos</div><div class="op meta"><i></i>${tipo === 'android' ? 'Instalar app' : 'Agregar a inicio'}</div></div>
+  <div class="inicio"><i></i><i></i><i></i><i></i><i></i><i></i><img src="./icons/icon-192.png" alt=""></div>
+  ${tipo === 'ios' ? '<div class="tool"><i></i><i></i><b class="comp"></b><i></i></div>' : ''}
+  <span class="dedo"></span>
+</div></div>`;
+let instT = null;
+function abrirInstalar() {
+  const { tipo, pasos } = pasosInstalar();
+  $('inDemo').innerHTML = demoHTML(tipo);
+  $('inPasos').innerHTML = pasos.map((p, i) => `<li data-i="${i}"><span class="nro">${i + 1}</span><span>${p}</span></li>`).join('');
+  $('inDatos').innerHTML = notaDatos();
+  let acc = '';
+  if (android && promptInst) acc += '<button type="button" class="go" id="inYa">Instalar ahora</button>';
+  if (ios && cfg && !standalone) acc += '<button type="button" class="btn1" id="inCopiar">Copiar mis datos</button>';
+  if (iosOtro || enApp) acc += '<button type="button" class="btn2" id="inLink">Copiar el link</button>';
+  $('inAcciones').innerHTML = acc;
+  const ya = $('inYa'), cp = $('inCopiar'), lk = $('inLink');
+  if (ya) ya.onclick = async () => { promptInst.prompt(); const r = await promptInst.userChoice; promptInst = null; if (r && r.outcome === 'accepted') { cerrarSheet('shInst'); $('instalar').innerHTML = ''; toast('Listo: búscala en tu inicio'); } else abrirInstalar(); };
+  if (cp) cp.onclick = copiarDatos;
+  if (lk) lk.onclick = async () => { try { await navigator.clipboard.writeText(location.href.split('#')[0]); toast('Link copiado. Pégalo en Safari o Chrome'); } catch (e) { toast(location.href.split('#')[0]); } };
+  abrirSheet('shInst');
+  /* los tres pasos se repiten en el celular de ejemplo, uno cada 2,4 s, mientras la guía esté abierta */
+  clearInterval(instT); let paso = 0;
+  const marcar = () => { $('inDemo').dataset.e = paso; $('inPasos').querySelectorAll('li').forEach(li => li.classList.toggle('on', Number(li.dataset.i) === paso)); };
+  marcar();
+  if (!RM) instT = setInterval(() => { if (!$('shInst').classList.contains('on')) { clearInterval(instT); return; } if (document.visibilityState !== 'visible') return; paso = (paso + 1) % 3; marcar(); }, 2400);
+}
+/* pasar los datos de Safari a la app del inicio (en iPhone no comparten datos) */
+async function copiarDatos() {
+  const txt = JSON.stringify({ app: 'mi-quincena', guardado: new Date().toISOString(), ...D, correo: { ...D.correo, vistos: [] } });
+  try { await navigator.clipboard.writeText(txt); toast('Datos copiados. Abre la app desde el inicio y toca Pegar mis datos'); }
+  catch (e) { toast('No pude copiar. Usa Ajustes > Guardar respaldo'); }
+}
+async function pegarDatos() {
+  let x = null;
+  try { x = JSON.parse(await navigator.clipboard.readText()); } catch (e) { x = null; }
+  if (!x || x.app !== 'mi-quincena' || !Array.isArray(x.movs)) { toast('No encontré tus datos copiados. En Safari toca Copiar mis datos y vuelve'); return; }
+  store.replace(x); cerrarBienvenida(); render(); toast(`Listo: se pasaron tus datos (${x.movs.length} movimientos)`);
+}
+function avisoInstalar() {
+  if (standalone || mem('mq-noinst') || !(ios || android || promptInst)) return;
+  const sub = android || promptInst ? 'Queda en tu inicio, abre sin internet y no te registras de nuevo.' : cfg ? 'Queda en tu inicio y abre sin internet. Tus datos se pasan en un toque.' : 'Hazlo antes de configurarla: así te registras una sola vez.';
+  $('instalar').innerHTML = `<div class="inst instGlow"><img class="instIco" src="./icons/icon-192.png" alt=""><p><b>Instala Mi quincena</b><span>${sub}</span></p><button type="button" class="ok" id="instVer">Instalar</button><button type="button" class="x" id="instX" aria-label="Cerrar aviso"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>`;
+  $('instX').onclick = () => { mem('mq-noinst', '1'); $('instalar').innerHTML = ''; };
+  $('instVer').onclick = abrirInstalar;
+}
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); promptInst = e; avisoInstalar(); });
+window.addEventListener('appinstalled', () => { $('instalar').innerHTML = ''; promptInst = null; });
+$('btnInstalar').hidden = standalone;
+$('btnInstalar').onclick = () => { cerrarSheets(); setTimeout(abrirInstalar, RM ? 0 : 260); };
 if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => { }));
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => { });
 
@@ -1259,6 +1329,7 @@ store = abrirStore();
 window.addEventListener('storage', e => { if (e.key === KEY) { store = abrirStore(); render(); } });
 const n = autoCobros();
 render();
+avisoInstalar();
 if (n) setTimeout(() => toast(`Se ${n === 1 ? 'anotó 1 pago automático' : 'anotaron ' + n + ' pagos automáticos'}`), 600);
 if (!cfg) abrirBienvenida(0);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { const k = autoCobros(); render(); if (k) toast(`Se ${k === 1 ? 'anotó 1 pago automático' : 'anotaron ' + k + ' pagos automáticos'}`); } });
