@@ -1,7 +1,7 @@
 /* VOICE: callado y limpio, como una app de Ajustes o Wallet del iPhone.
    IDEA: la pantalla es la plata; anotar vive detrás de un botón +.
    COLOUR and TYPE: gris agrupado de iOS, blanco, negro; azul solo para acciones; letra del sistema. */
-:root{color-scheme:light dark;--bg:light-dark(#f2f2f7,#000);--card:light-dark(#fff,#1c1c1e);--ink:light-dark(#111114,#f5f5f7);--mute:light-dark(#6e6e73,#8e8e93);--line:light-dark(#e5e5ea,#2c2c2e);--fill:light-dark(#eeeef3,#2c2c2e);--acc:light-dark(#0071e3,#0a84ff);--neg:light-dark(#d70015,#ff453a);--pos:light-dark(#248a3d,#30d158);--warn:light-dark(#b25000,#ff9f0a);--ease:cubic-bezier(.16,1,.3,1)}
+:root{color-scheme:dark;--bg:#000;--card:#111114;--ink:#f5f5f7;--mute:#8e8e96;--line:#25252b;--fill:#1d1d22;--acc:#4f9dff;--neg:#ff453a;--pos:#32d74b;--warn:#ff9f0a;--ease:cubic-bezier(.16,1,.3,1);--spring:cubic-bezier(.2,.9,.25,1)}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html{-webkit-text-size-adjust:100%}
 ::selection{background:color-mix(in srgb,var(--acc) 30%,transparent)}
@@ -25,7 +25,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 .lbl{color:var(--mute);font-size:15px}
 .big{font-size:clamp(46px,14vw,62px);font-weight:700;letter-spacing:-.035em;line-height:1.05;margin:4px 0 6px}
 .big.neg{color:var(--neg)}
-.daily{color:var(--mute);font-size:15px}.daily b{color:var(--ink);font-weight:600}
+.daily{color:var(--mute);font-size:15px}.daily b{color:var(--pos);font-weight:600;text-shadow:0 0 18px color-mix(in srgb,var(--pos) 45%,transparent)}
 .compro{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;margin-top:14px;padding:10px 14px;background:var(--card);border-radius:14px;font-size:15px;text-align:left}
 .compro b{font-weight:600}
 .compro span:last-child{color:var(--acc);font-size:14px}
@@ -51,7 +51,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 /* ---------- secciones ---------- */
 .st{display:flex;justify-content:space-between;align-items:baseline;font-size:13px;color:var(--mute);font-weight:500;margin:34px 4px 8px}
 .st button{min-height:32px;padding:0 4px;font-size:15px;color:var(--acc);font-weight:500}
-.box{background:var(--card);border-radius:16px;padding:16px;animation:up .5s .08s var(--ease) both}
+.box{background:var(--card);border:1px solid #ffffff0d;border-radius:18px;padding:16px;animation:up .5s .08s var(--ease) both}
 .empty{color:var(--mute);font-size:15px;margin:0;padding:4px 0}
 .empty b{color:var(--ink);font-weight:600;display:block;margin-bottom:2px}
 .dona{display:grid;grid-template-columns:150px minmax(0,1fr);gap:20px;align-items:center}
@@ -72,7 +72,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 #ahBarW{margin:14px 0 0}#ahBar{background:var(--acc)}
 
 /* filas agrupadas (pagos, fijos, créditos) */
-.grp{background:var(--card);border-radius:16px;overflow:hidden;animation:up .5s .12s var(--ease) both}
+.grp{background:var(--card);border:1px solid #ffffff0d;border-radius:18px;overflow:hidden;animation:up .5s .12s var(--ease) both}
 .row{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 16px;width:100%;min-height:56px;border-radius:0;text-align:left;background:var(--card)}
 .row+.row::before{content:"";position:absolute;left:16px;right:0;top:0;border-top:1px solid var(--line)}
 .row:active{transform:none;background:var(--fill)}
@@ -103,7 +103,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 
 /* créditos */
 .crs{display:grid;gap:12px}
-.cr{display:block;width:100%;text-align:left;background:var(--card);border-radius:16px;padding:16px;animation:up .5s var(--ease) both}
+.cr{display:block;width:100%;text-align:left;background:var(--card);border:1px solid #ffffff0d;border-radius:18px;padding:16px;animation:up .5s var(--ease) both}
 .cr:active{transform:scale(.98)}
 .crTop{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
 .crTop .n{font-weight:600}
@@ -131,28 +131,33 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 
 /* ---------- barra de pestañas y botón + ---------- */
 .tabs{position:fixed;left:0;right:0;bottom:0;z-index:14;display:flex;justify-content:center;background:color-mix(in srgb,var(--bg) 82%,transparent);backdrop-filter:saturate(1.8) blur(20px);-webkit-backdrop-filter:saturate(1.8) blur(20px);border-top:1px solid var(--line);padding:4px 8px calc(4px + env(safe-area-inset-bottom))}
-.tabs nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%;max-width:560px}
-.tabs button{display:flex;flex-direction:column;align-items:center;gap:2px;min-height:50px;padding:4px 0;font-size:11px;font-weight:500;color:var(--mute);border-radius:10px}
+.tabs nav{position:relative;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%;max-width:560px}
+.tabInd{position:absolute;top:4px;bottom:4px;left:0;width:calc(100% / 3);transform:translateX(calc(var(--i,0) * 100%));transition:transform .55s var(--spring);pointer-events:none}
+.tabInd::before{content:"";position:absolute;inset:0 18%;border-radius:16px;background:color-mix(in srgb,var(--acc) 16%,transparent);box-shadow:0 0 24px -6px color-mix(in srgb,var(--acc) 70%,transparent),inset 0 0 0 1px color-mix(in srgb,var(--acc) 35%,transparent)}
+.tabs button{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;gap:2px;min-height:50px;padding:4px 0;font-size:11px;font-weight:500;color:var(--mute);border-radius:10px}
 .tabs button:active{transform:none}
-.tabs button[aria-current=page]{color:var(--acc)}
+.tabs button[aria-current=page]{color:#fff}
+.tabs button svg{transition:transform .45s var(--spring),filter .3s}
+.tabs button[aria-current=page] svg{transform:translateY(-1px) scale(1.12);filter:drop-shadow(0 0 6px color-mix(in srgb,var(--acc) 80%,transparent))}
 .tabs svg{width:24px;height:24px}
-.fab{position:fixed;right:max(20px,calc(50% - 260px));bottom:calc(84px + env(safe-area-inset-bottom));width:58px;height:58px;padding:0;border-radius:50%;background:var(--ink);color:var(--card);box-shadow:0 8px 24px #0000002e;display:grid;place-items:center;z-index:15}
+.fab{position:fixed;right:max(20px,calc(50% - 260px));bottom:calc(84px + env(safe-area-inset-bottom));width:58px;height:58px;padding:0;border-radius:50%;background:#fff;color:#000;box-shadow:0 0 0 1px #ffffff30,0 10px 34px -6px #4f9dffb0,0 0 60px -14px #ff2d55a0;transition:transform .45s var(--spring),box-shadow .3s;display:grid;place-items:center;z-index:15}
 .fab svg{width:24px;height:24px}
 
 /* ---------- hojas ---------- */
-.sheet{position:fixed;inset:0;background:#00000059;display:none;align-items:flex-end;justify-content:center;z-index:20}
-.sheet.on{display:flex;animation:fade .2s}
+.sheet{position:fixed;inset:0;display:flex;align-items:flex-end;justify-content:center;z-index:20;visibility:hidden;pointer-events:none;background:#0000;transition:background-color .26s,backdrop-filter .26s,-webkit-backdrop-filter .26s,visibility 0s .26s}
+.sheet.on{visibility:visible;pointer-events:auto;background:#000000a8;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);transition:background-color .35s,backdrop-filter .35s,-webkit-backdrop-filter .35s}
+.sheet.alto{z-index:50}
 @keyframes fade{from{opacity:0}}
-.panel{background:var(--card);width:100%;max-width:560px;border-radius:14px 14px 0 0;padding:8px 20px calc(24px + env(safe-area-inset-bottom));max-height:94vh;overflow:auto;overscroll-behavior:contain}
-.sheet.on .panel{animation:rise .38s cubic-bezier(.2,.9,.25,1)}
+.panel{background:#141418;border:1px solid #ffffff12;border-bottom:0;box-shadow:0 -24px 60px -24px #4f9dff40;transform:translateY(105%);transition:transform .24s cubic-bezier(.4,0,1,1);width:100%;max-width:560px;border-radius:22px 22px 0 0;padding:8px 20px calc(24px + env(safe-area-inset-bottom));max-height:94vh;overflow:auto;overscroll-behavior:contain}
+.sheet.on .panel{transform:none;transition:transform .52s var(--spring)}
 @keyframes rise{from{transform:translateY(100%)}}
 .grab{width:36px;height:5px;border-radius:3px;background:var(--line);margin:0 auto 10px}
 .ph{display:grid;grid-template-columns:80px minmax(0,1fr) 80px;align-items:center;margin-bottom:14px}
 .ph h2{font-size:17px;font-weight:600;margin:0;text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ph>:first-child{justify-self:start}.ph>:last-child{justify-self:end}
 .seg{position:relative;display:grid;grid-template-columns:repeat(var(--n,3),minmax(0,1fr));background:var(--fill);padding:2px;border-radius:9px;touch-action:pan-y;user-select:none;-webkit-user-select:none}
-.seg .thumb{position:absolute;top:2px;bottom:2px;left:2px;width:calc((100% - 4px)/var(--n,3));background:var(--card);border-radius:7px;box-shadow:0 3px 8px #0000001f,0 3px 1px #0000000a;transform:translateX(calc(var(--i,0)*100%));transition:transform .38s cubic-bezier(.3,1.2,.4,1)}
-@media(prefers-color-scheme:dark){.seg .thumb{background:#636366}}
+.seg .thumb{position:absolute;top:2px;bottom:2px;left:2px;width:calc((100% - 4px)/var(--n,3));background:#3a3a42;border-radius:7px;box-shadow:0 3px 8px #0000001f,0 3px 1px #0000000a;transform:translateX(calc(var(--i,0)*100%));transition:transform .38s cubic-bezier(.3,1.2,.4,1)}
+
 .seg.drag .thumb{transition:none}
 .seg button{position:relative;z-index:1;min-height:34px;padding:0 4px;font-size:13px;font-weight:500;border-radius:7px}
 .seg button:active{transform:none}
@@ -167,7 +172,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 .chips button[aria-pressed=true]{background:var(--ink);color:var(--card)}
 .chips .dot{width:8px;height:8px;border-radius:50%;flex:none}
 .nota{width:100%;min-height:46px;border:0;border-radius:12px;background:var(--fill);padding:0 14px;font-size:16px;margin-top:18px}
-.go{width:100%;min-height:52px;margin-top:16px;background:var(--ink);color:var(--card);font-weight:600;font-size:17px;border-radius:14px}
+.go{width:100%;min-height:52px;margin-top:16px;background:#fff;color:#000;box-shadow:0 12px 34px -14px #4f9dffcc;font-weight:600;font-size:17px;border-radius:14px}
 .go.ok{background:var(--pos);color:#fff}
 .pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,9em);align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
 .pair:last-child{border:0}
@@ -198,7 +203,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 .obTop .link{font-size:16px}
 .dots{display:flex;gap:6px}
 .dots i{width:6px;height:6px;border-radius:3px;background:var(--line);transition:width .35s var(--ease),background-color .35s}
-.dots i.on{width:18px;background:var(--ink)}
+.dots i.on{width:22px;background:var(--acc);box-shadow:0 0 10px var(--acc)}
 .obBody{flex:1;display:flex;flex-direction:column;padding-top:12px}
 .obBody.entra{animation:obIn .45s var(--ease) both}
 .obBody.vuelve{animation:obBack .45s var(--ease) both}
@@ -211,11 +216,11 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 .obFoot .btn2{margin:0}
 .opc{display:grid;gap:10px}
 .opc button{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center;text-align:left;background:var(--card);border-radius:16px;padding:16px;min-height:64px;border:2px solid transparent}
-.opc button[aria-pressed=true]{border-color:var(--ink)}
+.opc button[aria-pressed=true]{border-color:var(--acc);box-shadow:0 0 24px -8px var(--acc)}
 .opc b{font-size:17px;font-weight:600}
 .opc span{grid-column:1;font-size:14px;color:var(--mute)}
 .opc button::after{content:"";grid-column:2;grid-row:1/span 2;width:22px;height:22px;border-radius:50%;border:2px solid var(--line);transition:border-width .2s,border-color .2s}
-.opc button[aria-pressed=true]::after{border:7px solid var(--ink)}
+.opc button[aria-pressed=true]::after{border:7px solid var(--acc)}
 .obCard{background:var(--card);border-radius:16px;padding:6px 16px 10px;margin-top:12px;animation:up .35s var(--ease) both}
 .obCard .head{display:flex;justify-content:space-between;align-items:center;min-height:44px}
 .obCard .head b{font-size:16px}
@@ -253,3 +258,40 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 .escena.fin .a2{animation:none;stroke-dasharray:120 600}
 .escena.fin .a3{animation:none;stroke-dasharray:90 600}
 @media (prefers-reduced-motion:reduce){.escena .gira{animation:none}.escena .a1{stroke-dasharray:190 600}.escena .a2{stroke-dasharray:120 600}.escena .a3{stroke-dasharray:90 600}.escena .moneda{opacity:1}}
+
+/* ---------- figuras de fondo: tres luces de los colores del anillo que flotan despacio ---------- */
+.fondo{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none;background:#000}
+.fondo i{position:absolute;width:80vmax;height:80vmax;border-radius:50%;opacity:.2;will-change:transform}
+.fondo i:nth-child(1){left:-38vmax;top:-42vmax;background:radial-gradient(circle,#ff9500 0,#ff950000 62%);animation:orbe1 28s ease-in-out infinite alternate}
+.fondo i:nth-child(2){right:-46vmax;top:18vh;background:radial-gradient(circle,#0a84ff 0,#0a84ff00 62%);animation:orbe2 34s ease-in-out infinite alternate}
+.fondo i:nth-child(3){left:-20vmax;bottom:-58vmax;background:radial-gradient(circle,#ff2d55 0,#ff2d5500 62%);animation:orbe3 40s ease-in-out infinite alternate}
+@keyframes orbe1{to{transform:translate(22vmax,18vmax) scale(1.12)}}
+@keyframes orbe2{to{transform:translate(-20vmax,-14vmax) scale(.9)}}
+@keyframes orbe3{to{transform:translate(16vmax,-20vmax) scale(1.18)}}
+html.oculta .fondo i,html.oculta .escena .gira{animation-play-state:paused}
+
+/* ---------- brillo del color de cada banco ---------- */
+.chips button.glow{--g:#a2a2ab;background:#17171b;box-shadow:0 0 0 1px color-mix(in srgb,var(--g) 50%,transparent),0 0 16px -3px color-mix(in srgb,var(--g) 55%,transparent);transition:transform .12s,background-color .25s,color .25s,box-shadow .3s}
+.chips button.glow[aria-pressed=true]{background:#f7f7fa;color:#000;box-shadow:0 0 0 1.5px var(--g),0 0 22px -2px color-mix(in srgb,var(--g) 80%,transparent),0 0 48px -10px var(--g)}
+@media (hover:hover) and (pointer:fine){.chips button.glow:hover{box-shadow:0 0 0 1px var(--g),0 0 22px -3px color-mix(in srgb,var(--g) 75%,transparent)}}
+.chips button .x{width:14px;height:14px;margin-left:2px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;opacity:.55}
+.masMetodo{display:inline-flex;align-items:center;gap:8px;min-height:36px;border-radius:999px;padding:0 16px 0 12px;font-size:15px;color:var(--acc);background:transparent;border:1px dashed color-mix(in srgb,var(--acc) 55%,transparent)}
+.masMetodo svg,.miX svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round}
+.obBody .masMetodo{margin-top:16px;align-self:flex-start}
+
+/* tus métodos: los que escoges suben aquí, cada uno con su brillo y su saldo */
+.mis{display:grid;gap:10px;min-height:56px}
+.misVacio{margin:0;display:grid;place-items:center;min-height:56px;border-radius:18px;border:1px dashed #ffffff22;color:var(--mute);font-size:15px}
+.mi{--g:#a2a2ab;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,8.5em) 36px;align-items:center;gap:8px;padding:6px 6px 6px 18px;border-radius:18px;background:#f7f7fa;color:#000;box-shadow:0 0 0 1.5px var(--g),0 0 24px -4px color-mix(in srgb,var(--g) 80%,transparent),0 0 52px -14px var(--g)}
+.miN{font-weight:600;font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mi .in{color:#000;font-weight:600}
+.mi .in::placeholder{color:#00000055}
+.miX{min-height:36px;width:36px;padding:0;border-radius:50%;display:grid;place-items:center;color:#00000080}
+.miX:active{background:#0000000f}
+.buscar{margin:0 0 6px}
+.ob{background:#000}
+.ob::before,.ob::after{content:"";position:fixed;width:80vmax;height:80vmax;border-radius:50%;opacity:.2;pointer-events:none;z-index:-1}
+.ob::before{left:-40vmax;top:-46vmax;background:radial-gradient(circle,#ff9500 0,#ff950000 62%);animation:orbe1 28s ease-in-out infinite alternate}
+.ob::after{right:-48vmax;bottom:-50vmax;background:radial-gradient(circle,#0a84ff 0,#0a84ff00 62%);animation:orbe2 34s ease-in-out infinite alternate}
+.ob{isolation:isolate}
+html.oculta .ob::before,html.oculta .ob::after{animation-play-state:paused}

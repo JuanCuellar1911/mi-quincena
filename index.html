@@ -8,15 +8,15 @@
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="icon" href="./icons/icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
-<meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#000000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Quincena">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
 <link rel="stylesheet" href="./styles.css">
 </head>
 <body>
+<div class="fondo" aria-hidden="true"><i></i><i></i><i></i></div>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <symbol id="i-mail" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="m4 7 8 6 8-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
   <symbol id="i-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="currentColor" opacity=".16"/><path d="m7.5 12.5 3 3 6-6.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
@@ -79,7 +79,7 @@
 
 <button class="fab" id="fab" type="button" aria-label="Anotar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
 
-<div class="tabs"><nav aria-label="Secciones">
+<div class="tabs"><nav aria-label="Secciones" id="tabsNav"><span class="tabInd" aria-hidden="true"></span>
   <button type="button" data-vista="Quincena" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 8.5 8.5H12z" fill="currentColor" stroke="none"/></svg>Quincena</button>
   <button type="button" data-vista="Fijos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/><path d="M8 14.5h3"/></svg>Pagos fijos</button>
   <button type="button" data-vista="Creditos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="2.5" y="5.5" width="19" height="13" rx="3"/><path d="M2.5 10h19M6.5 14.5h4"/></svg>Créditos</button>
@@ -119,7 +119,7 @@
     <button class="btn2" type="button" id="btnCuadrar">Cuadrar con el banco</button>
     <div class="q">Métodos de pago</div>
     <div class="chips" id="cfgCuentas"></div>
-    <p class="hint">Toca uno para agregarlo o quitarlo. Las tarjetas de crédito van en Créditos.</p>
+    <p class="hint">Toca uno para quitarlo. Las tarjetas de crédito van en Créditos.</p>
     <div class="q">Te pagan</div>
     <div class="grpin">
       <div class="pair"><label for="cfgFrec">Cada</label><select id="cfgFrec"><option value="quincenal">quincena</option><option value="mensual">mes</option></select></div>
@@ -245,6 +245,17 @@
     <div class="chips" id="pgCuenta"></div>
     <p class="cuotaInfo" id="pgInfo"></p>
     <button class="go" id="pgOk" type="button">Pagar</button>
+  </div>
+</div>
+
+<!-- ============ HOJA: AGREGAR MÉTODO DE PAGO ============ -->
+<div class="sheet alto" id="shMetodo" role="dialog" aria-modal="true" aria-labelledby="mtTitle">
+  <div class="panel">
+    <div class="grab"></div>
+    <div class="ph"><button class="link" type="button" data-close>Cancelar</button><h2 id="mtTitle">Agregar método</h2><span></span></div>
+    <input class="nota buscar" id="mtBuscar" placeholder="Busca tu banco o escribe otro" autocomplete="off" aria-label="Buscar banco o billetera">
+    <div id="mtLista"></div>
+    <button type="button" class="btn1" id="mtOtro" hidden><span id="mtOtroTxt"></span></button>
   </div>
 </div>
 

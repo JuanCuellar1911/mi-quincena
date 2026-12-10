@@ -1,5 +1,5 @@
 'use strict';
-const VERSION = '2.1.0';
+const VERSION = '2.2.0';
 /* ID de cliente OAuth de Google (tipo "Aplicación web", proyecto "Mi quincena"). Es público: no es una clave secreta.
    Solo funciona desde los orígenes autorizados en Google Cloud (el link de GitHub Pages y localhost:8765). */
 const GOOGLE_CLIENT_ID = '495300128454-vp0l6u5gn0tsfm0iu6n8g0m8uj97r966.apps.googleusercontent.com';
@@ -28,6 +28,24 @@ const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const nuevoId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 const sinTildes = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '');
 const pct = (a, b) => b > 0 ? Math.max(0, Math.min(100, a / b * 100)) : 0;
+const EASE = 'cubic-bezier(.16,1,.3,1)', SPRING = 'cubic-bezier(.2,.9,.25,1)';
+const POPULARES = ['efectivo', 'nequi', 'ahorros', 'daviplata', 'nu', 'davivienda'];
+/* FLIP: lo que cambia de lugar viaja desde donde estaba; lo nuevo aparece creciendo */
+function flip(raiz, cambio) {
+  const antes = new Map(); raiz.querySelectorAll('[data-flip]').forEach(e => antes.set(e.dataset.flip, e.getBoundingClientRect()));
+  cambio(); if (RM) return;
+  raiz.querySelectorAll('[data-flip]').forEach(e => {
+    const a = antes.get(e.dataset.flip), r = e.getBoundingClientRect();
+    if (!a) { e.animate([{ opacity: 0, transform: 'scale(.7)', filter: 'blur(6px)' }, { opacity: 1, transform: 'none', filter: 'blur(0)' }], { duration: 420, easing: SPRING }); return; }
+    const dx = a.left - r.left, dy = a.top - r.top, sx = a.width / (r.width || 1);
+    if (Math.abs(dx) + Math.abs(dy) < 1 && Math.abs(sx - 1) < .01) return;
+    e.animate([{ transform: `translate(${dx}px,${dy}px) scale(${sx}, 1)`, transformOrigin: 'top left' }, { transform: 'none', transformOrigin: 'top left' }], { duration: 560, easing: SPRING });
+  });
+}
+/* entrada en cascada: cada bloque llega un poco después del anterior (máximo 320 ms de espera) */
+function entradaEscalonada(els, dir = 1) {
+  els.forEach((e, i) => e.animate([{ opacity: 0, transform: `translate(${dir * 28}px, 10px)`, filter: 'blur(6px)' }, { opacity: 1, transform: 'none', filter: 'blur(0)' }], { duration: 520, delay: Math.min(i * 55, 320), easing: EASE, fill: 'backwards' }));
+}
 const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
 
 /* campos de plata: se formatean solos mientras escribes */
@@ -132,7 +150,8 @@ function cuName(k) {
 const cuColor = k => { const c = D.cuentas.find(x => x.id === k); const b = banco(c ? c.banco : k); return b ? b.c : '#8e8e93'; };
 const cuDe = m => m.cuenta || 'ahorros';
 const crNombre = c => c.nombre || (c.entidad ? (c.tipo === 'tarjeta' ? 'Tarjeta ' : '') + c.entidad : tipoCrName(c.tipo));
-const chipsCuentas = (lista, sel, attr, conColor = true) => lista.map(([k, n]) => `<button type="button" ${attr}="${esc(k)}" aria-pressed="${k === sel}">${conColor ? `<i class="dot" style="background:${String(k).startsWith('cr:') ? '#636366' : k === AHORRO ? 'var(--acc)' : cuColor(k)}"></i>` : ''}${esc(n)}</button>`).join('');
+const colorDe = k => String(k).startsWith('cr:') ? '#a2a2ab' : k === AHORRO ? '#4f9dff' : cuColor(k);
+const chipsCuentas = (lista, sel, attr) => lista.map(([k, n]) => `<button type="button" class="glow" style="--g:${colorDe(k)}" ${attr}="${esc(k)}" aria-pressed="${k === sel}">${esc(n)}</button>`).join('');
 const listaCash = () => D.cuentas.map(c => [c.id, c.n]);
 const listaCashAh = () => [...listaCash(), [AHORRO, 'Mis ahorros']];
 const listaGasto = () => [...listaCash(), ...tarjetas().map(c => ['cr:' + c.id, crNombre(c)])];
@@ -251,8 +270,8 @@ function movPago(cr, monto, cuenta, periodo, ts, src) {
 /* ============================================================ pantalla: quincena */
 let shown = null, raf = 0, prevPor = {}, prevDash = {}, nuevo = null, vista = 'Quincena';
 function animNum(to) {
-  const el = $('heroNum'); if (shown === null || RM || shown === to) { shown = to; el.textContent = fmt(Math.abs(to)); return; }
-  const from = shown; shown = to; cancelAnimationFrame(raf); const t0 = performance.now(), Dur = 700;
+  const el = $('heroNum'); if (RM || shown === to) { shown = to; el.textContent = fmt(Math.abs(to)); return; }
+  const from = shown === null ? 0 : shown; shown = to; cancelAnimationFrame(raf); const t0 = performance.now(), Dur = 700;
   const step = t => { const p = Math.min(1, (t - t0) / Dur), e = 1 - Math.pow(1 - p, 3); el.textContent = fmt(Math.abs(from + (to - from) * e)); if (p < 1) raf = requestAnimationFrame(step); };
   raf = requestAnimationFrame(step);
 }
@@ -388,7 +407,8 @@ function renderLista() {
 /* ============================================================ hojas */
 const abrirSheet = id => $(id).classList.add('on');
 const cerrarSheets = () => document.querySelectorAll('.sheet.on').forEach(s => s.classList.remove('on'));
-document.querySelectorAll('.sheet').forEach(s => s.addEventListener('click', e => { if (e.target === s || e.target.closest('[data-close]')) cerrarSheets(); }));
+const cerrarSheet = id => $(id).classList.remove('on');
+document.querySelectorAll('.sheet').forEach(s => s.addEventListener('click', e => { if (e.target === s || e.target.closest('[data-close]')) s.classList.remove('on'); }));
 document.addEventListener('keydown', e => { if (e.key === 'Escape') cerrarSheets(); });
 let lastId = null, toastT = null;
 function toast(t, id) { lastId = id || null; $('toastTxt').textContent = t; $('toastUndo').style.display = id ? '' : 'none'; $('toast').classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => $('toast').classList.remove('on'), 4000); }
@@ -440,7 +460,7 @@ $('cats').addEventListener('click', e => { const b = e.target.closest('[data-c]'
 $('monto').addEventListener('input', infoCuotas);
 $('monto').addEventListener('keydown', e => { if (e.key === 'Enter') anotar(); });
 $('nota').addEventListener('keydown', e => { if (e.key === 'Enter') anotar(); });
-$('fab').onclick = () => { if (!cfg) { abrirBienvenida(0); return; } pintar(); abrirSheet('shAdd'); $('monto').focus(); };
+$('fab').onclick = () => { if (!cfg) { abrirBienvenida(0); return; } if (!RM) $('fab').animate([{ transform: 'none' }, { transform: 'rotate(90deg) scale(.86)' }, { transform: 'none' }], { duration: 420, easing: SPRING }); pintar(); abrirSheet('shAdd'); $('monto').focus(); };
 
 function anotar() {
   if (!cfg) return;
@@ -473,24 +493,25 @@ function abrirCfg() {
   abrirSheet('shCfg');
 }
 function pintarCfgCuentas() {
-  const tiene = new Set(D.cuentas.map(c => c.banco || c.id));
-  $('cfgCuentas').innerHTML = BANCOS.map(b => `<button type="button" data-cc="${b.id}" aria-pressed="${tiene.has(b.id)}"><i class="dot" style="background:${b.c}"></i>${esc(b.n)}</button>`).join('')
-    + D.cuentas.filter(c => c.banco === 'otro').map(c => `<button type="button" data-cc="${esc(c.id)}" aria-pressed="true"><i class="dot" style="background:#8e8e93"></i>${esc(c.n)}</button>`).join('')
-    + '<button type="button" data-cc="+">Otra…</button>';
+  $('cfgCuentas').innerHTML = D.cuentas.map(c => `<button type="button" class="glow" aria-pressed="true" style="--g:${cuColor(c.id)}" data-flip="cc-${esc(c.id)}" data-cc="${esc(c.id)}" aria-label="Quitar ${esc(c.n)}">${esc(c.n)}<svg class="x" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg></button>`).join('')
+    + '<button type="button" class="masMetodo" data-cc="+"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Agregar</button>';
 }
 $('cfgCuentas').addEventListener('click', e => {
   const b = e.target.closest('[data-cc]'); if (!b) return; const id = b.dataset.cc;
-  if (id === '+') { const n = (prompt('¿Cómo se llama la cuenta o billetera?') || '').trim().slice(0, 30); if (!n) return; D.cuentas.push({ id: 'o' + nuevoId(), n, banco: 'otro' }); }
-  else {
-    const i = D.cuentas.findIndex(c => (c.banco || c.id) === id || c.id === id);
-    if (i >= 0) {
-      const c = D.cuentas[i], k = calc();
-      if (k.por[c.id]) { toast(`${c.n} todavía tiene ${fmt(k.por[c.id])}. Pásalo a otra cuenta primero.`); return; }
-      if (D.cuentas.length === 1) { toast('Necesitas al menos un método de pago'); return; }
-      D.cuentas.splice(i, 1);
-    } else { const bb = banco(id); D.cuentas.push({ id, n: bb.n, banco: id }); cfg.saldos[id] = cfg.saldos[id] || 0; }
+  if (id === '+') {
+    abrirMetodos(new Set(D.cuentas.map(c => c.banco || c.id)), x => {
+      const nueva = x.id ? { id: x.id, n: x.n, banco: x.id } : { id: 'o' + nuevoId(), n: x.n, banco: 'otro' };
+      flip($('cfgCuentas'), () => { D.cuentas.push(nueva); cfg.saldos[nueva.id] = cfg.saldos[nueva.id] || 0; store.save(); render(); pintarCfgCuentas(); });
+      toast(`${nueva.n} agregado`);
+    });
+    return;
   }
-  store.save(); render(); abrirCfg();
+  const i = D.cuentas.findIndex(c => c.id === id); if (i < 0) return;
+  const c = D.cuentas[i], k = calc();
+  if (k.por[c.id]) { toast(`${c.n} todavía tiene ${fmt(k.por[c.id])}. Pásalo a otra cuenta primero.`); return; }
+  if (D.cuentas.length === 1) { toast('Necesitas al menos un método de pago'); return; }
+  if (!confirm(`¿Quitar ${c.n} de tus métodos de pago?`)) return;
+  flip($('cfgCuentas'), () => { D.cuentas.splice(i, 1); store.save(); render(); pintarCfgCuentas(); });
 });
 const leerSaldos = () => Object.fromEntries([...D.cuentas.map(c => c.id), AHORRO].map(c => [c, signed(($('s-' + c) || {}).value)]));
 $('btnAjustes').onclick = () => abrirCfg();
@@ -529,6 +550,24 @@ $('fileImport').addEventListener('change', async e => {
     store.replace(x); cerrarSheets(); cerrarBienvenida(); toast(`Respaldo restaurado: ${x.movs.length} movimientos`);
   } catch (_) { toast('Ese archivo no es un respaldo de Mi quincena'); }
 });
+
+/* ============================================================ agregar método de pago (bienvenida y ajustes) */
+const BILLETERAS = ['efectivo', 'nequi', 'daviplata', 'dale', 'nu', 'lulo'];
+let metodoCb = null, metodoYa = new Set();
+function abrirMetodos(ya, cb) { metodoCb = cb; metodoYa = ya; $('mtBuscar').value = ''; pintarMetodos(); abrirSheet('shMetodo'); }
+function pintarMetodos() {
+  const q = sinTildes($('mtBuscar').value).toLowerCase().trim(), libre = $('mtBuscar').value.trim().slice(0, 30);
+  const ok = b => !metodoYa.has(b.id) && sinTildes(b.n).toLowerCase().includes(q);
+  const grupo = (t, ids) => { const l = BANCOS.filter(b => ids.includes(b.id) && ok(b)); return l.length ? `<div class="q">${t}</div><div class="chips">${l.map(b => `<button type="button" class="glow" style="--g:${b.c}" data-mt="${b.id}">${esc(b.n)}</button>`).join('')}</div>` : ''; };
+  let h = grupo('Billeteras y bancos digitales', BILLETERAS) + grupo('Bancos', BANCOS.map(b => b.id).filter(id => !BILLETERAS.includes(id)));
+  if (!h) h = `<p class="empty" style="padding:14px 4px">${q ? 'No está en la lista. Agrégalo con su nombre.' : 'Ya tienes todos. Escribe el nombre de otro arriba.'}</p>`;
+  $('mtLista').innerHTML = h;
+  $('mtOtro').hidden = !libre; $('mtOtroTxt').textContent = libre ? `Agregar "${libre}"` : '';
+}
+$('mtBuscar').addEventListener('input', pintarMetodos);
+$('mtBuscar').addEventListener('keydown', e => { if (e.key === 'Enter' && $('mtBuscar').value.trim()) $('mtOtro').click(); });
+$('mtLista').addEventListener('click', e => { const b = e.target.closest('[data-mt]'); if (!b) return; const x = banco(b.dataset.mt); cerrarSheet('shMetodo'); if (metodoCb) setTimeout(() => metodoCb({ id: x.id, n: x.n }), RM ? 0 : 180); });
+$('mtOtro').onclick = () => { const n = $('mtBuscar').value.trim().slice(0, 30); if (!n) return; cerrarSheet('shMetodo'); if (metodoCb) setTimeout(() => metodoCb({ n }), RM ? 0 : 180); };
 
 /* ============================================================ ahorros */
 let ahModo = 'in', ahCuenta = 'efectivo';
@@ -909,7 +948,7 @@ function pintarCorreoCfg(estado) {
     el.innerHTML += celFila();
     info.textContent = D.correo.at ? 'Última revisión: ' + new Date(D.correo.at).toLocaleString('es-CO', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) : '';
   }
-  const cel = $('cfgCel'); if (cel) cel.onchange = () => { D.perfil.cel = cel.value.replace(/D/g, '').slice(0, 12); store.save(); };
+  const cel = $('cfgCel'); if (cel) cel.onchange = () => { D.perfil.cel = cel.value.replace(/\D/g, '').slice(0, 12); store.save(); };
   const c = $('cCon'), y = $('cYa'), o = $('cOff');
   if (c) c.onclick = () => revisarCorreo(true);
   if (y) y.onclick = () => revisarCorreo(false);
@@ -934,12 +973,13 @@ function cerrarBienvenida() { $('ob').hidden = true; document.body.style.overflo
 const obDots = () => { $('obDots').innerHTML = PASOS.slice(1, -1).map((_, i) => `<i class="${i === obPaso - 1 ? 'on' : ''}"></i>`).join(''); };
 function pasoOB(dir) {
   const b = $('obBody'), f = $('obFoot'), p = PASOS[obPaso];
-  b.className = 'obBody' + (dir > 0 ? ' entra' : dir < 0 ? ' vuelve' : '');
+  b.className = 'obBody';
   $('obAtras').style.visibility = obPaso > 0 && p !== 'listo' ? '' : 'hidden';
   $('obSaltar').style.visibility = ['nombre', 'ahorros', 'creditos', 'fijos', 'correo'].includes(p) ? '' : (p === 'hola' && obRepaso ? '' : 'hidden');
   $('obSaltar').textContent = p === 'hola' ? 'Cerrar' : 'Omitir';
   obDots(); $('obDots').style.visibility = p === 'hola' || p === 'listo' ? 'hidden' : '';
   OBP[p](b, f);
+  if (!RM && dir) entradaEscalonada([...b.children, ...f.children], dir);
   const t = b.querySelector('h2'); if (t) { t.tabIndex = -1; t.focus({ preventScroll: true }); }
   $('ob').scrollTop = 0;
 }
@@ -965,24 +1005,28 @@ const OBP = {
   },
   nombre(b, f) {
     b.innerHTML = `<h2>¿Cómo te llamas?</h2><p>Tu nombre completo sirve para reconocer cuando te pasas plata entre tus propias cuentas. Se queda en este celular.</p><div class="grpin"><div class="pair" style="grid-template-columns:1fr"><input class="in" id="obNom" style="text-align:left" maxlength="50" placeholder="Nombre y apellido" autocomplete="name" value="${esc(OB.nombre)}"></div><div class="pair" style="grid-template-columns:1fr"><input class="in" id="obCel" style="text-align:left" inputmode="tel" maxlength="12" placeholder="Celular de Nequi o Daviplata (opcional)" autocomplete="tel" value="${esc(OB.cel || '')}"></div></div>`;
-    f.innerHTML = pie('Seguir'); $('obNom').oninput = e => { OB.nombre = e.target.value.trim(); }; $('obCel').oninput = e => { OB.cel = e.target.value.replace(/D/g, '').slice(0, 12); };
+    f.innerHTML = pie('Seguir'); $('obNom').oninput = e => { OB.nombre = e.target.value.trim(); }; $('obCel').oninput = e => { OB.cel = e.target.value.replace(/\D/g, '').slice(0, 12); };
     $('obNom').onkeydown = e => { if (e.key === 'Enter') sigOB(); };
     $('obSig').onclick = sigOB;
   },
   pagos(b, f) {
     const sel = OB.pagos;
-    const chips = BANCOS.map(x => `<button type="button" data-pb="${x.id}" aria-pressed="${!!sel[x.id]}"><i class="dot" style="background:${x.c}"></i>${esc(x.n)}</button>`).join('')
-      + Object.entries(sel).filter(([, v]) => v.banco === 'otro').map(([id, v]) => `<button type="button" data-pb="${esc(id)}" aria-pressed="true"><i class="dot" style="background:#8e8e93"></i>${esc(v.n)}</button>`).join('')
-      + '<button type="button" data-pb="+">Otra…</button>';
-    const saldos = Object.entries(sel).map(([id, v]) => `<div class="pair"><label for="ps-${esc(id)}">${esc(v.n)}</label><input class="in money" id="ps-${esc(id)}" data-ps="${esc(id)}" inputmode="numeric" placeholder="$ 0" value="${v.saldo ? miles(v.saldo) : ''}" autocomplete="off"></div>`).join('');
-    b.innerHTML = `<h2>¿Con qué pagas?</h2><p>Escoge dónde tienes tu plata. Las tarjetas de crédito van más adelante.</p><div class="chips" id="obPb">${chips}</div>${saldos ? `<div class="q" style="margin-top:22px">¿Cuánto tienes hoy en cada uno?</div><div class="grpin">${saldos}</div>` : ''}`;
+    const mis = Object.entries(sel).map(([id, v]) => `<div class="mi" data-flip="pb-${esc(id)}" style="--g:${(banco(v.banco) || { c: '#a2a2ab' }).c}"><span class="miN">${esc(v.n)}</span><input class="in money" data-ps="${esc(id)}" inputmode="numeric" placeholder="$ 0" aria-label="Cuánto tienes en ${esc(v.n)}" value="${v.saldo ? miles(v.saldo) : ''}" autocomplete="off"><button type="button" class="miX" data-qp="${esc(id)}" aria-label="Quitar ${esc(v.n)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg></button></div>`).join('');
+    const pop = POPULARES.filter(id => !sel[id]).map(id => { const x = banco(id); return `<button type="button" class="glow" style="--g:${x.c}" data-flip="pb-${id}" data-pb="${id}">${esc(x.n)}</button>`; }).join('');
+    b.innerHTML = `<h2>¿Con qué pagas?</h2><p>Toca los que usas. Suben a tu lista y ahí pones cuánto tienes hoy.</p>
+      <div class="mis" id="obMis">${mis || '<p class="misVacio">Aún no escoges ninguno</p>'}</div>
+      ${pop ? `<div class="q">Los más usados</div><div class="chips" id="obPb">${pop}</div>` : ''}
+      <button type="button" class="masMetodo" id="obMas"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Otro banco o billetera</button>`;
     f.innerHTML = pie('Seguir', Object.keys(sel).length > 0);
-    $('obPb').onclick = e => {
-      const t = e.target.closest('[data-pb]'); if (!t) return; const id = t.dataset.pb;
-      if (id === '+') { const n = (prompt('¿Cómo se llama la cuenta o billetera?') || '').trim().slice(0, 30); if (n) sel['o' + nuevoId()] = { n, banco: 'otro', saldo: 0 }; }
-      else if (sel[id]) delete sel[id]; else { const x = banco(id); sel[id] = { n: x.n, banco: id, saldo: 0 }; }
-      OBP.pagos(b, f);
+    const rehacer = cambio => { flip(b, () => { cambio(); OBP.pagos(b, f); }); };
+    b.onclick = e => {
+      const t = e.target.closest('[data-pb]'), q = e.target.closest('[data-qp]');
+      if (t) { const x = banco(t.dataset.pb); rehacer(() => { sel[x.id] = { n: x.n, banco: x.id, saldo: 0 }; }); const i = b.querySelector(`[data-ps="${x.id}"]`); if (i) setTimeout(() => i.focus({ preventScroll: true }), RM ? 0 : 420); }
+      if (q) rehacer(() => { delete sel[q.dataset.qp]; });
     };
+    $('obMas').onclick = () => abrirMetodos(new Set(Object.values(sel).map(v => v.banco)), x => {
+      rehacer(() => { if (x.id) sel[x.id] = { n: x.n, banco: x.id, saldo: 0 }; else sel['o' + nuevoId()] = { n: x.n, banco: 'otro', saldo: 0 }; });
+    });
     b.querySelectorAll('[data-ps]').forEach(i => i.addEventListener('input', () => { sel[i.dataset.ps].saldo = digits(i.value); }));
     $('obSig').onclick = sigOB;
   },
@@ -1075,13 +1119,21 @@ function guardarBienvenida() {
 }
 
 /* ============================================================ pestañas */
+const ORDEN = ['Quincena', 'Fijos', 'Creditos'];
 function irA(v) {
+  if (v === vista) { window.scrollTo({ top: 0, behavior: RM ? 'auto' : 'smooth' }); return; }
+  const dir = ORDEN.indexOf(v) > ORDEN.indexOf(vista) ? 1 : -1;
   vista = v;
+  $('tabsNav').style.setProperty('--i', ORDEN.indexOf(v));
   document.querySelectorAll('.tabs [data-vista]').forEach(b => { if (b.dataset.vista === v) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
   for (const x of ['Quincena', 'Fijos', 'Creditos']) $('v' + x).hidden = x !== v;
   $('tituloVista').textContent = v === 'Quincena' ? 'Mi quincena' : v === 'Fijos' ? 'Pagos fijos' : 'Créditos';
   $('fab').hidden = v !== 'Quincena';
   window.scrollTo(0, 0); render();
+  if (!RM) {
+    $('v' + v).animate([{ opacity: 0, transform: `translateX(${dir * 44}px)`, filter: 'blur(8px)' }, { opacity: 1, transform: 'none', filter: 'blur(0)' }], { duration: 460, easing: EASE });
+    $('tituloVista').animate([{ opacity: 0, transform: `translateY(${8}px)` }, { opacity: 1, transform: 'none' }], { duration: 360, easing: EASE });
+  }
 }
 document.querySelector('.tabs').addEventListener('click', e => { const b = e.target.closest('[data-vista]'); if (b) irA(b.dataset.vista); });
 
@@ -1095,6 +1147,9 @@ window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); prompt
 window.addEventListener('appinstalled', () => { $('instalar').innerHTML = ''; });
 if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => { }));
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => { });
+
+/* las luces del fondo se detienen cuando la app no está a la vista */
+document.addEventListener('visibilitychange', () => document.documentElement.classList.toggle('oculta', document.visibilityState !== 'visible'));
 
 /* ============================================================ arranque */
 store = abrirStore();
