@@ -1,5 +1,5 @@
 'use strict';
-const VERSION = '2.6.1';
+const VERSION = '2.7.0';
 /* ID de cliente OAuth de Google (tipo "Aplicación web", proyecto "Mi quincena"). Es público: no es una clave secreta.
    Solo funciona desde los orígenes autorizados en Google Cloud (el link de GitHub Pages y localhost:8765). */
 const GOOGLE_CLIENT_ID = '495300128454-vp0l6u5gn0tsfm0iu6n8g0m8uj97r966.apps.googleusercontent.com';
@@ -903,33 +903,50 @@ $('pgOk').onclick = () => {
 };
 
 /* ============================================================ correo del banco (opcional) */
+/* La conexión va a la página de Google y Google devuelve la app con el permiso en la dirección.
+   Así funciona también en el iPhone con la app instalada, donde las ventanitas emergentes no pueden avisarle a la app. */
+const OAUTH = 'https://accounts.google.com/o/oauth2/v2/auth', SCOPE = 'https://www.googleapis.com/auth/gmail.readonly';
+const regreso = () => location.origin + location.pathname.replace(/index\.html$/, '');
 const Correo = {
   tok: null, exp: 0,
   listo: () => !!GOOGLE_CLIENT_ID,
-  async gis() {
-    if (window.google && google.accounts && google.accounts.oauth2) return;
-    await new Promise((ok, ko) => { const s = document.createElement('script'); s.src = 'https://accounts.google.com/gsi/client'; s.async = true; s.onload = ok; s.onerror = () => ko(new Error('red')); document.head.appendChild(s); });
-  },
+  /* el permiso dura una hora y solo vive mientras la app esté abierta (sessionStorage) */
+  cargar() { try { const x = JSON.parse(sessionStorage.getItem('mq-tok')); if (x && x.exp > Date.now() + 60000) { this.tok = x.t; this.exp = x.exp; } } catch (e) { } },
+  guardar(t, seg) { this.tok = t; this.exp = Date.now() + (seg || 3600) * 1000; try { sessionStorage.setItem('mq-tok', JSON.stringify({ t, exp: this.exp })); } catch (e) { } },
   async token(primera) {
     if (this.tok && Date.now() < this.exp - 60000) return this.tok;
-    await this.gis();
-    return new Promise((ok, ko) => {
-      const c = google.accounts.oauth2.initTokenClient({
-        client_id: GOOGLE_CLIENT_ID, scope: 'https://www.googleapis.com/auth/gmail.readonly',
-        prompt: primera ? 'consent' : '', login_hint: D.correo.email || undefined,
-        callback: r => { if (r.error) { ko(new Error(r.error)); return; } this.tok = r.access_token; this.exp = Date.now() + (r.expires_in || 3600) * 1000; ok(this.tok); },
-        error_callback: e => ko(new Error(e && e.type || 'cancelado'))
-      });
-      c.requestAccessToken();
-    });
+    if (!navigator.onLine) throw new Error('red');
+    const state = nuevoId() + nuevoId();
+    mem('mq-oauth', JSON.stringify({ state, primera: !!primera, t: Date.now() }));
+    const p = new URLSearchParams({ client_id: GOOGLE_CLIENT_ID, redirect_uri: regreso(), response_type: 'token', scope: SCOPE, include_granted_scopes: 'true', state });
+    if (primera) p.set('prompt', 'consent');
+    if (D.correo.email) p.set('login_hint', D.correo.email);
+    location.assign(OAUTH + '?' + p.toString());
+    return new Promise(() => { }); /* la app se va a Google; vuelve con volver() */
+  },
+  /* al abrir: ¿venimos de Google con el permiso? */
+  volver() {
+    const h = location.hash; if (!/access_token=|error=/.test(h)) return null;
+    const q = new URLSearchParams(h.slice(1));
+    history.replaceState(null, '', location.pathname + location.search);
+    let pend = null; try { pend = JSON.parse(mem('mq-oauth')); } catch (e) { pend = null; }
+    try { localStorage.removeItem('mq-oauth'); } catch (e) { }
+    if (!pend || q.get('state') !== pend.state || Date.now() - pend.t > 15 * 60000) return { error: 'estado' };
+    if (q.get('error')) return { error: q.get('error') };
+    if (!String(q.get('scope') || '').includes('gmail.readonly')) return { error: 'permiso' };
+    this.guardar(q.get('access_token'), Number(q.get('expires_in')));
+    return { ok: true, primera: pend.primera };
   },
   async api(ruta) {
     const r = await fetch('https://gmail.googleapis.com/gmail/v1/users/me/' + ruta, { headers: { Authorization: 'Bearer ' + this.tok } });
-    if (r.status === 401) { this.tok = null; throw new Error('sesion'); }
+    if (r.status === 401) { this.tok = null; try { sessionStorage.removeItem('mq-tok'); } catch (e) { } throw new Error('sesion'); }
     if (!r.ok) throw new Error('http ' + r.status);
     return r.json();
   },
-  salir() { try { if (this.tok && window.google) google.accounts.oauth2.revoke(this.tok, () => { }); } catch (e) { } this.tok = null; }
+  salir() {
+    const t = this.tok; this.tok = null; try { sessionStorage.removeItem('mq-tok'); } catch (e) { }
+    if (t) fetch('https://oauth2.googleapis.com/revoke?token=' + encodeURIComponent(t), { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' } }).catch(() => { });
+  }
 };
 /* la lectura de cada alerta vive en alertas.js (con pruebas en pruebas/alertas.test.js) */
 const leerAlerta = texto => Alertas.leer(texto, D.perfil.nombre, D.perfil.cel);
@@ -1334,6 +1351,10 @@ window.addEventListener('storage', e => { if (e.key === KEY) { store = abrirStor
 const n = autoCobros();
 render();
 avisoInstalar();
+/* regreso de Google al conectar el correo */
+Correo.cargar();
+const vuelta = Correo.volver();
+if (vuelta) { if (vuelta.ok) setTimeout(() => revisarCorreo(false), 350); else setTimeout(() => toast(vuelta.error === 'access_denied' ? 'No se conectó el correo' : vuelta.error === 'permiso' ? 'Falta marcar el permiso de ver tus correos. Intenta otra vez' : 'No se pudo conectar el correo. Intenta otra vez'), 350); }
 if (n) setTimeout(() => toast(`Se ${n === 1 ? 'anotó 1 pago automático' : 'anotaron ' + n + ' pagos automáticos'}`), 600);
 if (!cfg) abrirBienvenida(0);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { const k = autoCobros(); render(); if (k) toast(`Se ${k === 1 ? 'anotó 1 pago automático' : 'anotaron ' + k + ' pagos automáticos'}`); } });
