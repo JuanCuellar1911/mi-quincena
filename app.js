@@ -1,5 +1,5 @@
 'use strict';
-const VERSION = '2.3.0';
+const VERSION = '2.4.0';
 /* ID de cliente OAuth de Google (tipo "Aplicación web", proyecto "Mi quincena"). Es público: no es una clave secreta.
    Solo funciona desde los orígenes autorizados en Google Cloud (el link de GitHub Pages y localhost:8765). */
 const GOOGLE_CLIENT_ID = '495300128454-vp0l6u5gn0tsfm0iu6n8g0m8uj97r966.apps.googleusercontent.com';
@@ -1014,7 +1014,7 @@ function pasoOB(dir) {
   $('obSaltar').textContent = p === 'hola' ? 'Cerrar' : 'Omitir';
   obDots(); $('obDots').style.visibility = p === 'hola' || p === 'listo' ? 'hidden' : '';
   OBP[p](b, f);
-  if (!RM && dir) entradaEscalonada([...b.children, ...f.children], dir);
+  if (!RM && dir && p !== 'hola') entradaEscalonada([...b.children, ...f.children], dir);
   const t = b.querySelector('h2'); if (t) { t.tabIndex = -1; t.focus({ preventScroll: true }); }
   $('ob').scrollTop = 0;
 }
@@ -1024,18 +1024,67 @@ $('obSaltar').onclick = () => { if (PASOS[obPaso] === 'hola') { cerrarBienvenida
 const pie = (txt, ok = true, extra = '') => `<button type="button" class="go" id="obSig"${ok ? '' : ' disabled'}>${txt}</button>${extra}`;
 const opcion = (v, sel, t, d) => `<button type="button" data-op="${v}" aria-pressed="${sel === v}"><b>${t}</b><span>${d}</span></button>`;
 
-/* la escena: el anillo de la quincena se arma y cae la plata. Para cambiar la animación, cambia escenaHTML y los estilos .escena */
-const escenaHTML = (cifra, sub, fin) => `<div class="escena${fin ? ' fin' : ''}" aria-hidden="true"><span class="moneda"></span><span class="moneda"></span><span class="moneda"></span><svg viewBox="0 0 200 200"><g class="gira"><g transform="rotate(-90 100 100)"><circle class="arco a1" cx="100" cy="100" r="82" style="stroke-dashoffset:0"/><circle class="arco a2" cx="100" cy="100" r="82" style="stroke-dashoffset:-228"/><circle class="arco a3" cx="100" cy="100" r="82" style="stroke-dashoffset:-386"/></g></g></svg><div class="cifra"><div><b class="num" id="obCifra">${cifra}</b><span>${sub}</span></div></div></div>`;
-function contar(el, hasta, ms) {
+/* la escena: luces que convergen, anillo con brillo, monedas que suben la cifra y un reposo tranquilo. Para cambiar la animación, cambia escenaHTML, escenaAnimar y los estilos .escena */
+const ARCOS = [['a1', 0], ['a2', -228], ['a3', -386]];
+const escenaHTML = (cifra, sub, monedas) => {
+  const arcos = ARCOS.map(([c, o]) => `<circle class="arco ${c}" cx="100" cy="100" r="82" style="stroke-dashoffset:${o}"/>`).join('');
+  return `<div class="escena" aria-hidden="true">${monedas ? '<span class="moneda c1"></span><span class="moneda c2"></span><span class="moneda c3"></span>' : ''}<span class="bola b1"></span><span class="bola b2"></span><span class="bola b3"></span><div class="anillo"><div class="gira"><svg class="respira" viewBox="0 0 200 200"><defs><filter id="obLuz" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="6"/></filter></defs><g transform="rotate(-90 100 100)"><g class="luz" filter="url(#obLuz)">${arcos}</g>${arcos}</g></svg></div></div><div class="chispas"><i class="chispa"></i><i class="chispa"></i><i class="chispa"></i></div><div class="cifra"><div><b class="num" id="obCifra">${cifra}</b><span>${sub}</span></div></div></div>`;
+};
+/* cuenta de "desde" a "hasta"; si empieza otra cuenta en el mismo elemento, la anterior se corta */
+function contar(el, hasta, ms, desde = 0) {
   if (!el) return; if (RM) { el.textContent = fmt(hasta); return; }
-  const t0 = performance.now(); const st = t => { const p = Math.min(1, (t - t0) / ms), e = 1 - Math.pow(1 - p, 4); el.textContent = fmt(hasta * e); if (p < 1 && el.isConnected) requestAnimationFrame(st); }; requestAnimationFrame(st);
+  const id = el._ct = (el._ct || 0) + 1, t0 = performance.now();
+  const st = t => { if (el._ct !== id) return; const p = ms > 0 ? Math.max(0, Math.min(1, (t - t0) / ms)) : 1, e = 1 - Math.pow(1 - p, 4); el.textContent = fmt(desde + (hasta - desde) * e); if (p < 1 && el.isConnected) requestAnimationFrame(st); }; requestAnimationFrame(st);
+}
+/* una onda suave que se abre desde el centro, del color que le pasen */
+function onda(esc, color) {
+  if (!esc.isConnected) return;
+  const o = document.createElement('span'); o.className = 'onda'; o.style.borderColor = color; esc.insertBefore(o, esc.querySelector('.cifra'));
+  o.animate([{ transform: 'scale(.6)', opacity: .6 }, { transform: 'scale(1.6)', opacity: 0 }], { duration: 600, easing: 'ease-out', fill: 'forwards' }).onfinish = () => o.remove();
+}
+/* chorro de partículas hacia afuera desde el anillo (versión celebración) */
+function estallido(esc) {
+  if (!esc.isConnected) return;
+  const R = esc.offsetWidth * .41, cols = ['#ff9500', '#0a84ff', '#ff2d55', '#ffd60a'];
+  for (let i = 0; i < 18; i++) {
+    const a = Math.random() * Math.PI * 2, d = R + 60 + Math.random() * 70, s = 4 + Math.random() * 3, p = document.createElement('span');
+    p.className = 'part'; p.style.background = cols[i % 4]; p.style.width = p.style.height = s + 'px'; esc.insertBefore(p, esc.querySelector('.cifra'));
+    p.animate([{ transform: `translate(${Math.cos(a) * R}px,${Math.sin(a) * R}px) scale(1)`, opacity: 1 }, { transform: `translate(${Math.cos(a) * d}px,${Math.sin(a) * d}px) scale(.3)`, opacity: 0 }], { duration: 700 + Math.random() * 200, easing: 'cubic-bezier(.1,.7,.3,1)', fill: 'forwards' }).onfinish = () => p.remove();
+  }
+}
+/* la secuencia de la escena: modo 'hola' trae monedas que suben la cifra, 'listo' estalla en partículas */
+function escenaAnimar(esc, modo) {
+  if (RM || !esc) return;
+  const S = esc.offsetWidth, R = S * .41, tr = (x, y, s) => `translate(${x}px,${y}px) scale(${s})`;
+  /* 0-600 ms: tres luces de color curvan hacia el anillo y se apagan en él */
+  const ini = [[-.75, -.55], [.8, -.1], [.05, .85]], ang = [66, 201, 301];
+  esc.querySelectorAll('.bola').forEach((o, i) => {
+    const sx = ini[i][0] * S, sy = ini[i][1] * S, a = ang[i] * Math.PI / 180, ex = R * Math.sin(a), ey = -R * Math.cos(a);
+    o.animate([{ transform: tr(sx, sy, .5), opacity: 0 }, { transform: tr(sx * .45 - sy * .3, sy * .45 + sx * .3, 1), opacity: 1, offset: .35 }, { transform: tr(ex, ey, 1), opacity: 1, offset: .75 }, { transform: tr(ex, ey, 2), opacity: 0 }], { duration: 800, delay: i * 70, easing: 'cubic-bezier(.4,0,.2,1)', fill: 'both' });
+  });
+  if (modo === 'listo') { setTimeout(() => estallido(esc), 1100); return; }
+  /* 1100-2300 ms: tres monedas llegan en curva al centro; cada una suelta una onda y sube la cifra un escalón */
+  const cifra = esc.querySelector('.num'), metas = [16000, 32500, 48500], cols = ['#ff9500', '#0a84ff', '#ff2d55'], ini2 = [[-.62, -.8], [.7, -.65], [.1, -.95]];
+  esc.querySelectorAll('.moneda').forEach((m, i) => {
+    const sx = ini2[i][0] * S, sy = ini2[i][1] * S;
+    m.animate([{ transform: tr(sx, sy, .7), opacity: 0 }, { transform: tr(sx * .9, sy * .4, 1), opacity: 1, offset: .3 }, { transform: tr(sx * .3, sy * .1, 1), opacity: 1, offset: .65 }, { transform: tr(0, 0, 0), opacity: 1 }], { duration: 800, delay: 1100 + i * 200, easing: 'cubic-bezier(.35,0,.6,1)', fill: 'both' }).onfinish = () => {
+      if (!esc.isConnected) return;
+      onda(esc, cols[i]); contar(cifra, metas[i], 420, i ? metas[i - 1] : 0);
+      cifra.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.08)' }, { transform: 'scale(1)' }], { duration: 260, easing: EASE });
+    };
+  });
+}
+/* título por palabras con máscara, y párrafo y botones que suben después; el estado oculto solo vive en la animación */
+function entradaTexto(b, f) {
+  b.querySelectorAll('.pal>span').forEach((w, i) => w.animate([{ transform: 'translateY(105%)' }, { transform: 'none' }], { duration: 700, delay: 900 + i * 70, easing: EASE, fill: 'backwards' }));
+  [b.querySelector('p'), ...f.children].filter(Boolean).forEach((e, i) => e.animate([{ opacity: 0, transform: 'translateY(12px)' }, { opacity: 1, transform: 'none' }], { duration: 520, delay: (e.parentNode === f ? 1000 : 1300) + i * 60, easing: EASE, fill: 'backwards' }));
 }
 
 const OBP = {
   hola(b, f) {
-    b.innerHTML = escenaHTML(fmt(0), 'para gastar hoy') + `<h2>Tu quincena, clara.</h2><p>Ve cuánto te queda, cuánto puedes gastar al día, qué pagos se vienen y cuánto debes. Configurarla toma unos dos minutos.</p>`;
+    b.innerHTML = escenaHTML(fmt(0), 'para gastar hoy', true) + `<h2 aria-label="Tu quincena, clara."><span aria-hidden="true">${'Tu quincena, clara.'.split(' ').map(w => `<span class="pal"><span>${w}</span></span>`).join(' ')}</span></h2><p>Ve cuánto te queda, cuánto puedes gastar al día, qué pagos se vienen y cuánto debes. Configurarla toma unos dos minutos.</p>`;
     f.innerHTML = pie('Empezar') + (cfg ? '' : '<button type="button" class="btn2" id="obRest">Tengo un respaldo</button>');
-    setTimeout(() => contar($('obCifra'), 48500, 1600), RM ? 0 : 1100);
+    if (RM) contar($('obCifra'), 48500, 0); else { escenaAnimar(b.querySelector('.escena'), 'hola'); entradaTexto(b, f); }
     $('obSig').onclick = sigOB; const r = $('obRest'); if (r) r.onclick = () => $('fileImport').click();
   },
   nombre(b, f) {
@@ -1122,8 +1171,8 @@ const OBP = {
   listo(b, f) {
     guardarBienvenida();
     const k = calc(), pend = pendientes().reduce((t, p) => t + p.monto, 0);
-    b.innerHTML = escenaHTML(fmt(0), 'disponible', false) + `<h2>${OB.nombre ? esc(OB.nombre.split(' ')[0]) + ', ya' : 'Ya'} está.</h2><div class="resu"><div><span>Disponible</span><b class="num">${esc(fmt(k.rest))}</b></div>${pend ? `<div><span>Por pagar antes del ${esc(corta(cfg.pago))}</span><b class="num">${esc(fmt(pend))}</b></div>` : ''}${D.creditos.length ? `<div><span>Créditos</span><b>${D.creditos.length}</b></div>` : ''}${k.por[AHORRO] ? `<div><span>Ahorros</span><b class="num">${esc(fmt(k.por[AHORRO]))}</b></div>` : ''}</div>`;
-    setTimeout(() => contar($('obCifra'), k.rest, 1400), RM ? 0 : 1100);
+    b.innerHTML = escenaHTML(fmt(0), 'disponible') + `<h2>${OB.nombre ? esc(OB.nombre.split(' ')[0]) + ', ya' : 'Ya'} está.</h2><div class="resu"><div><span>Disponible</span><b class="num">${esc(fmt(k.rest))}</b></div>${pend ? `<div><span>Por pagar antes del ${esc(corta(cfg.pago))}</span><b class="num">${esc(fmt(pend))}</b></div>` : ''}${D.creditos.length ? `<div><span>Créditos</span><b>${D.creditos.length}</b></div>` : ''}${k.por[AHORRO] ? `<div><span>Ahorros</span><b class="num">${esc(fmt(k.por[AHORRO]))}</b></div>` : ''}</div>`;
+    const cf = $('obCifra'); setTimeout(() => contar(cf, k.rest, 1400), RM ? 0 : 1100); escenaAnimar(b.querySelector('.escena'), 'listo');
     const conectar = OB.auto === 'si' && Correo.listo() && !D.correo.activo;
     f.innerHTML = conectar ? pie('Conectar mi correo') + '<button type="button" class="btn2" id="obFin">Después</button>' : pie('Ir a mi quincena');
     $('obSig').onclick = () => { cerrarBienvenida(); render(); if (conectar) revisarCorreo(true); };
