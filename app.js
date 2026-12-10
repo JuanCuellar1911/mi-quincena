@@ -1,7 +1,8 @@
 'use strict';
-const VERSION = '2.0.0';
-/* ID de cliente OAuth de Google (tipo "Aplicación web"). Vacío = la conexión con el correo aparece como "pronto". */
-const GOOGLE_CLIENT_ID = '';
+const VERSION = '2.1.0';
+/* ID de cliente OAuth de Google (tipo "Aplicación web", proyecto "Mi quincena"). Es público: no es una clave secreta.
+   Solo funciona desde los orígenes autorizados en Google Cloud (el link de GitHub Pages y localhost:8765). */
+const GOOGLE_CLIENT_ID = '495300128454-vp0l6u5gn0tsfm0iu6n8g0m8uj97r966.apps.googleusercontent.com';
 /* Tasa de usura para crédito de consumo y ordinario, certificada por la Superfinanciera. Actualizar cada mes. */
 const USURA = { mes: 'diciembre de 2026', ea: 29.27 };
 
@@ -834,44 +835,9 @@ const Correo = {
   },
   salir() { try { if (this.tok && window.google) google.accounts.oauth2.revoke(this.tok, () => { }); } catch (e) { } this.tok = null; }
 };
-/* nunca se procesan correos con códigos, claves, enlaces de verificación ni promociones */
-const SENSIBLE = /(codigo|clave|contrasena|password|otp|token|verificaci|verifica tu|inicio de sesion|iniciaste sesion|ingresaste|nuevo dispositivo|dispositivo nuevo|bloque|desbloque|actualiza(r)? (tus )?datos|haz clic|da clic|ingresa aqui|enlace|link|premio|ganaste|sorteo|oferta|preaprobad|promoci|descuento exclusivo|felicitaciones|encuesta|extracto|certificado)/;
-const montoTxt = s => { s = String(s).replace(/[^\d.,]/g, ''); const m = s.match(/^(.*)[.,](\d{2})$/); if (m) s = m[1]; return Number(s.replace(/[.,]/g, '')) || 0; };
-const titulo = s => String(s).replace(/^(dlo|dl|pse|pp)\s+/i, '').replace(/\*/g, ' ').trim().toLowerCase().replace(/\s+/g, ' ').replace(/(^|\s)(\S)/g, (a, b, c) => b + c.toUpperCase()).slice(0, 40);
-function catDe(n) {
-  const x = sinTildes(n).toLowerCase();
-  if (/uber|didi|cabify|indriver|taxi|\bbus\b|megabus|metro|parqueadero|peaje|gasolin|terpel|primax|texaco|esso|mobil|transmilenio|tullave|civica/.test(x)) return 'transporte';
-  if (/spotify|netflix|disney|youtube|apple|google|icloud|claude|anthropic|openai|chatgpt|hbo|max\b|prime video|crunchyroll/.test(x)) return 'suscripciones';
-  if (/claro|movistar|tigo|\bwom\b|\betb\b|\bepm\b|aguas|acueducto|energia|enel|codensa|gas natural|vanti|celsia|emcali/.test(x)) return 'servicios';
-  if (/oxxo|\bd1\b|\bara\b|exito|jumbo|olimpica|carulla|rappi|ifood|restaurante|panaderia|\bpan\b|cafe|frisby|kfc|mcdonald|burger|subway|crepes|domino|pizza|helado|juan valdez|tostao|surtimax|merca|fruver|carne|pollo|isimo|justo y bueno/.test(x)) return 'comida';
-  if (/cine|cinemark|procinal|\bbar\b|discoteca|licor|boleta|tuboleta|eticket/.test(x)) return 'salidas';
-  if (/drogueria|farmacia|cruz verde|farmatodo|la rebaja|colsubsidio|clinica|eps|medic|smart ?fit|bodytech/.test(x)) return 'salud';
-  if (/amazon|mercadolibre|mercado libre|falabella|temu|shein|zara|adidas|nike|alkosto|ktronix|homecenter|panamericana|miniso|koaj|arturo calle/.test(x)) return 'compras';
-  if (/universidad|\butp\b|fotocop|papeleria|libreria|icetex/.test(x)) return 'u';
-  return 'otros';
-}
-const esMio = n => { const yo = sinTildes(D.perfil.nombre).toLowerCase().trim(); if (yo.split(' ').length < 2) return false; return sinTildes(n).toLowerCase().includes(yo); };
-function leerAlerta(texto) {
-  /* devuelve solo tipo, valor, comercio y si fue con tarjeta de crédito. El texto del correo no se guarda */
-  const t = sinTildes(texto).replace(/\s+/g, ' '), low = t.toLowerCase();
-  if (SENSIBLE.test(low)) return { sensible: true };
-  const mm = t.match(/\$\s?([\d][\d.,]*)/); if (!mm) return null; const monto = montoTxt(mm[1]); if (!monto) return null;
-  const tc = /(t\.?\s?cred|tarjeta de credito|tarjeta credito|\btc\b|\bt\.c\.)/i.test(t);
-  let m;
-  if (m = t.match(/transferiste \$\s?[\d.,]+ (?:a la llave \S+ )?desde tu cuenta \S+ a (.+?)(?: el \d|\.|,|$)/i)) return esMio(m[1]) ? { tipo: 'traslado', monto, a: '?', revisar: true, nota: 'A una cuenta tuya' } : { tipo: 'gasto', monto, cat: 'otros', nota: titulo(m[1]) };
-  if (/(recibiste|te (enviaron|transfirieron|consignaron|llego|llegaron)|abono a tu|abonaron|consignacion|deposito|reembols|devolucion|pago de nomina|tu nomina)/.test(low)) {
-    const n = (t.match(/ de ([A-Za-z][A-Za-z .]{2,40}?)(?: por | a tu | en tu |\.|,|$)/) || [])[1];
-    if (n && esMio(n)) return { tipo: 'traslado', monto, cuenta: '?', revisar: true, nota: 'Desde una cuenta tuya' };
-    return { tipo: 'ingreso', monto, nota: n ? titulo(n) : (/nomina/.test(low) ? 'Nómina' : 'Ingreso') };
-  }
-  if (/(retiraste|retiro en cajero|retiro de)/.test(low)) return { tipo: 'retiro', monto, nota: 'Retiro en cajero' };
-  if (/(compraste|compra (aprobada|por|en)|pagaste|realizaste un pago|pago (exitoso|aprobado|de|por|a)|transferiste|enviaste|debito|debitamos|cobro|cargo)/.test(low)) {
-    const n = (t.match(/ en ([^$]{2,40}?)(?: con | el | desde | por |\.|,|$)/i) || t.match(/ a ([^$]{2,40}?)(?: desde | el | por |\.|,|$)/i) || [])[1];
-    if (/pago (de|a) (tu |la )?tarjeta/.test(low)) return { tipo: 'pagotc', monto };
-    return { tipo: 'gasto', monto, cat: n ? catDe(n) : 'otros', nota: n ? titulo(n) : 'Pago', tc };
-  }
-  return null;
-}
+/* la lectura de cada alerta vive en alertas.js (con pruebas en pruebas/alertas.test.js) */
+const leerAlerta = texto => Alertas.leer(texto, D.perfil.nombre, D.perfil.cel);
+const cuentaCel = () => D.cuentas.find(c => ['nequi', 'daviplata', 'dale'].includes(c.banco || c.id));
 function cuentaPorRemitente(from) {
   const dom = (String(from).toLowerCase().match(/@([a-z0-9.-]+)/) || [])[1] || '';
   for (const c of D.cuentas) { const b = banco(c.banco || c.id); if (b && b.dom.some(d => dom === d || dom.endsWith('.' + d))) return c; }
@@ -908,6 +874,7 @@ async function revisarCorreo(primera) {
         m = { ...base, tipo: 'gasto', cat: p.cat, nota: p.nota, cuenta: tc ? 'cr:' + tc.id : cu.id };
       } else if (p.tipo === 'ingreso') m = { ...base, tipo: 'ingreso', cat: 'ingreso', nota: p.nota };
       else if (p.tipo === 'retiro') m = D.cuentas.some(c => c.id === 'efectivo') ? { ...base, tipo: 'traslado', a: 'efectivo', cat: 'traslado', nota: p.nota } : { ...base, tipo: 'gasto', cat: 'otros', nota: p.nota };
+      else if (p.tipo === 'traslado' && p.a === 'cel') { const dc = cuentaCel(); m = dc && dc.id !== cu.id ? { ...base, tipo: 'traslado', a: dc.id, cat: 'traslado', nota: 'A ' + dc.n } : { ...base, tipo: 'gasto', cat: 'otros', nota: 'Transferencia a tu celular' }; }
       else if (p.tipo === 'traslado') m = { ...base, tipo: 'traslado', cat: 'traslado', nota: p.nota, cuenta: p.cuenta === '?' ? '?' : cu.id, a: p.cuenta === '?' ? cu.id : '?', revisar: true };
       else if (p.tipo === 'pagotc') { const tc = tarjetas()[0]; if (!tc) continue; m = { ...movPago(tc, p.monto, cu.id), id: mid, fecha: base.fecha, ts, src: 'mail' }; }
       if (m) { D.movs.push(m); n++; }
@@ -921,6 +888,7 @@ async function revisarCorreo(primera) {
     toast(msg === 'red' ? 'Sin internet: no pude revisar el correo' : /cancel|popup|access_denied/.test(msg) ? 'No se conectó el correo' : 'No pude leer el correo. Intenta otra vez.');
   } finally { leyendo = false; pintarCorreoCfg(); renderCorreoAviso(); }
 }
+const celFila = () => `<div class="pair"><label for="cfgCel">Tu celular de Nequi o Daviplata</label><input class="in" id="cfgCel" inputmode="tel" maxlength="12" placeholder="Opcional" autocomplete="tel" value="${esc(D.perfil.cel || '')}"></div>`;
 function renderCorreoAviso(txt) {
   const el = $('correoAviso'); if (!el) return;
   if (!cfg || !D.correo.activo || !Correo.listo()) { el.innerHTML = ''; return; }
@@ -935,10 +903,13 @@ function pintarCorreoCfg(estado) {
   if (!D.correo.activo) {
     el.innerHTML = '<div class="pair"><span>Correo del banco</span><button type="button" class="mini" id="cCon">Conectar</button></div>';
     info.textContent = 'Solo lee correos de tus bancos y nunca los que traen códigos, claves o enlaces. No guarda el texto de ningún correo.';
+    el.innerHTML += celFila();
   } else {
     el.innerHTML = `<div class="pair"><span>${esc(D.correo.email || 'Conectado')}</span><button type="button" class="mini" id="cYa"${estado ? ' disabled' : ''}>${esc(estado || 'Revisar ahora')}</button></div><div class="pair"><span>Dejar de leer el correo</span><button type="button" class="mini peligro" id="cOff">Desconectar</button></div>`;
+    el.innerHTML += celFila();
     info.textContent = D.correo.at ? 'Última revisión: ' + new Date(D.correo.at).toLocaleString('es-CO', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) : '';
   }
+  const cel = $('cfgCel'); if (cel) cel.onchange = () => { D.perfil.cel = cel.value.replace(/D/g, '').slice(0, 12); store.save(); };
   const c = $('cCon'), y = $('cYa'), o = $('cOff');
   if (c) c.onclick = () => revisarCorreo(true);
   if (y) y.onclick = () => revisarCorreo(false);
@@ -951,7 +922,7 @@ const PASOS = ['hola', 'nombre', 'pagos', 'ahorros', 'creditos', 'fijos', 'pago'
 function abrirBienvenida(paso, repaso) {
   obRepaso = !!repaso;
   OB = OB || {
-    nombre: D.perfil.nombre || '',
+    nombre: D.perfil.nombre || '', cel: D.perfil.cel || '',
     pagos: D.cuentas.length ? Object.fromEntries(D.cuentas.map(c => [c.id, { n: c.n, banco: c.banco || c.id, saldo: cfg ? (cfg.saldos[c.id] || 0) : 0 }])) : { efectivo: { n: 'Efectivo', banco: 'efectivo', saldo: 0 } },
     ahorra: cfg ? (cfg.ahorro > 0 ? 'si' : D.perfil.ahorra ? 'si' : 'no') : null, ahorro: cfg ? cfg.ahorro || 0 : 0, meta: cfg ? cfg.meta || 0 : 0,
     tieneCr: D.creditos.length ? 'si' : null, creditos: [], fijos: [], frec: cfg ? cfg.frec : 'quincenal', pago: cfg ? cfg.pago : defPago('quincenal'),
@@ -993,8 +964,8 @@ const OBP = {
     $('obSig').onclick = sigOB; const r = $('obRest'); if (r) r.onclick = () => $('fileImport').click();
   },
   nombre(b, f) {
-    b.innerHTML = `<h2>¿Cómo te llamas?</h2><p>Tu nombre completo sirve para reconocer cuando te pasas plata entre tus propias cuentas. Se queda en este celular.</p><div class="grpin"><div class="pair" style="grid-template-columns:1fr"><input class="in" id="obNom" style="text-align:left" maxlength="50" placeholder="Nombre y apellido" autocomplete="name" value="${esc(OB.nombre)}"></div></div>`;
-    f.innerHTML = pie('Seguir'); $('obNom').oninput = e => { OB.nombre = e.target.value.trim(); };
+    b.innerHTML = `<h2>¿Cómo te llamas?</h2><p>Tu nombre completo sirve para reconocer cuando te pasas plata entre tus propias cuentas. Se queda en este celular.</p><div class="grpin"><div class="pair" style="grid-template-columns:1fr"><input class="in" id="obNom" style="text-align:left" maxlength="50" placeholder="Nombre y apellido" autocomplete="name" value="${esc(OB.nombre)}"></div><div class="pair" style="grid-template-columns:1fr"><input class="in" id="obCel" style="text-align:left" inputmode="tel" maxlength="12" placeholder="Celular de Nequi o Daviplata (opcional)" autocomplete="tel" value="${esc(OB.cel || '')}"></div></div>`;
+    f.innerHTML = pie('Seguir'); $('obNom').oninput = e => { OB.nombre = e.target.value.trim(); }; $('obCel').oninput = e => { OB.cel = e.target.value.replace(/D/g, '').slice(0, 12); };
     $('obNom').onkeydown = e => { if (e.key === 'Enter') sigOB(); };
     $('obSig').onclick = sigOB;
   },
@@ -1081,7 +1052,7 @@ const OBP = {
   }
 };
 function guardarBienvenida() {
-  D.perfil.nombre = OB.nombre; D.perfil.listo = true; D.perfil.ahorra = OB.ahorra === 'si';
+  D.perfil.nombre = OB.nombre; D.perfil.cel = OB.cel || ''; D.perfil.listo = true; D.perfil.ahorra = OB.ahorra === 'si';
   const antes = new Set(D.cuentas.map(c => c.id));
   D.cuentas = Object.entries(OB.pagos).map(([id, v]) => ({ id, n: v.n, banco: v.banco }));
   const saldos = Object.fromEntries(Object.entries(OB.pagos).map(([id, v]) => [id, v.saldo || 0]));
