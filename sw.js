@@ -1,10 +1,12 @@
 // Guarda la app en el celular para que abra sin internet.
 // Siempre muestra lo guardado al instante y, si hay internet, baja la versión nueva
 // por detrás: la verás la próxima vez que abras la app.
-const CACHE = 'mi-quincena-v1';
+const CACHE = 'mi-quincena-v2';
 const ARCHIVOS = [
   './',
   './index.html',
+  './styles.css',
+  './app.js',
   './manifest.webmanifest',
   './icons/icon-192.png',
   './icons/icon-512.png',

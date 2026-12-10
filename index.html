@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Mi quincena</title>
-<meta name="description" content="Controla tu plata de la quincena: cuánto te queda, cuánto puedes gastar al día y en qué se va.">
+<meta name="description" content="Controla tu plata de la quincena: cuánto te queda, cuánto puedes gastar al día, tus pagos fijos y tus créditos.">
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="icon" href="./icons/icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
@@ -14,185 +14,92 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Quincena">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<style>
-/* VOICE: callado y limpio, como una app de Ajustes o Wallet del iPhone.
-   IDEA: la pantalla es solo el saldo; anotar vive detrás de un botón +.
-   COLOUR and TYPE: gris agrupado de iOS, blanco, negro; azul solo para acciones; letra del sistema. */
-:root{color-scheme:light dark;--bg:light-dark(#f2f2f7,#000);--card:light-dark(#fff,#1c1c1e);--ink:light-dark(#111114,#f5f5f7);--mute:#8e8e93;--line:light-dark(#e5e5ea,#2c2c2e);--fill:light-dark(#eeeef3,#2c2c2e);--acc:#0a84ff;--neg:#ff3b30;--pos:light-dark(#248a3d,#30d158)}
-*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
-html{-webkit-text-size-adjust:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased;overscroll-behavior-y:none}
-button,input{font:inherit;color:inherit}
-button{cursor:pointer;border:0;background:none;min-height:44px;padding:0 14px;border-radius:12px;transition:transform .12s,background-color .2s,color .2s,opacity .2s}
-button:active{transform:scale(.96)}
-button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
-.wrap{max-width:560px;margin:0 auto;padding:calc(12px + env(safe-area-inset-top)) 20px calc(120px + env(safe-area-inset-bottom))}
-.num{font-variant-numeric:tabular-nums;white-space:nowrap}
-@keyframes up{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-</style>
+<link rel="stylesheet" href="./styles.css">
 </head>
 <body>
-<div class="wrap">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-mail" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="m4 7 8 6 8-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="currentColor" opacity=".16"/><path d="m7.5 12.5 3 3 6-6.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+</svg>
 
-<style>
-.top{display:flex;justify-content:space-between;align-items:center;min-height:44px}
-.top h1{font-size:17px;font-weight:600;margin:0}
-.link{color:var(--acc);padding:0 4px;font-size:17px}
-.hero{padding:26px 0 6px;animation:up .5s cubic-bezier(.2,.8,.2,1) both}
-.lbl{color:var(--mute);font-size:15px}
-.big{font-size:clamp(46px,14vw,62px);font-weight:700;letter-spacing:-.035em;line-height:1.05;margin:4px 0 6px}
-.big.neg{color:var(--neg)}
-.daily{color:var(--mute);font-size:15px}.daily b{color:var(--ink);font-weight:600}
-.bar{height:4px;border-radius:4px;background:var(--line);margin:22px 0 8px;overflow:hidden}
-.bar i{display:block;height:100%;width:0;background:var(--ink);border-radius:4px;transition:width .6s cubic-bezier(.2,.8,.2,1)}
-.meta{display:flex;justify-content:space-between;color:var(--mute);font-size:13px}
-.ctas{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:26px}
-@media(max-width:430px){.ctas{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 20px}}
-.cta span{display:block;color:var(--mute);font-size:13px}
-.cta b{display:inline-block;font-size:17px;font-weight:600;transform-origin:left center}
-.cta b.neg{color:var(--neg)}
-.cta b.flash{animation:flash .7s ease-out}
-@keyframes flash{0%{color:var(--acc);transform:scale(1.1)}}
-.aviso{margin-top:18px;font-size:14px;color:var(--neg)}
-.start{margin-top:18px;background:var(--ink);color:var(--card);font-weight:600;padding:0 20px}
-.inst{display:flex;gap:12px;align-items:center;background:var(--card);border-radius:16px;padding:10px 10px 10px 16px;margin-top:10px;font-size:14px;animation:up .4s both}
-.inst p{margin:0;flex:1}
-.inst button{min-height:36px;font-size:15px}
-.inst .ok{background:var(--ink);color:var(--card);font-weight:600;border-radius:999px}
-.inst .x{color:var(--mute);padding:0 8px}
-.rev{background:var(--card);border-radius:16px;padding:14px 16px;margin-top:26px;animation:up .4s cubic-bezier(.2,.8,.2,1) both}
-.rev p{margin:0 0 10px;font-size:15px}.rev .chips button{background:var(--fill)}
-</style>
+<div class="wrap">
 <header class="top">
-  <h1>Mi quincena</h1>
+  <h1 id="tituloVista">Mi quincena</h1>
   <button class="link" id="btnAjustes" type="button">Ajustes</button>
 </header>
 <div id="instalar"></div>
 
-<section class="hero" aria-live="polite">
-  <div class="lbl" id="heroLbl">Cargando…</div>
-  <div class="big num" id="heroNum">&nbsp;</div>
-  <div class="daily" id="heroDaily"></div>
-  <div id="heroMas">
-    <div class="bar"><i id="heroBar"></i></div>
-    <div class="meta"><span id="heroGastado"></span><span id="heroHoy"></span></div>
-    <div class="ctas" id="heroCtas"></div>
+<!-- ============ QUINCENA ============ -->
+<main id="vQuincena">
+  <section class="hero" aria-live="polite">
+    <div class="lbl" id="heroLbl">Cargando…</div>
+    <div class="big num" id="heroNum">&nbsp;</div>
+    <div class="daily" id="heroDaily"></div>
+    <div id="heroMas">
+      <button type="button" class="compro" id="heroCompro" hidden></button>
+      <div class="bar"><i id="heroBar"></i></div>
+      <div class="meta"><span id="heroGastado"></span><span id="heroHoy"></span></div>
+      <div class="ctas" id="heroCtas"></div>
+    </div>
+    <div id="heroWarn"></div>
+  </section>
+  <div id="correoAviso"></div>
+  <div id="revisar"></div>
+  <div id="proxBox"></div>
+  <div id="ahSec">
+    <h2 class="st">Mis ahorros</h2>
+    <div class="box">
+      <div class="ahTop"><div><div class="big2 num" id="ahNum">$ 0</div><div class="lbl" id="ahMeta">Plata guardada aparte</div></div>
+      <div class="pills"><button type="button" id="ahGuardar">Guardar</button><button type="button" id="ahSacar">Sacar</button></div></div>
+      <div class="bar" id="ahBarW"><i id="ahBar"></i></div>
+    </div>
   </div>
-  <div id="heroWarn"></div>
-</section>
+  <h2 class="st">En qué se va</h2>
+  <div class="box" id="catBars"></div>
+  <div id="lista"></div>
+</main>
 
-<style>
-.st{font-size:13px;color:var(--mute);font-weight:500;margin:34px 4px 8px}
-.box{background:var(--card);border-radius:16px;padding:16px;animation:up .5s .08s cubic-bezier(.2,.8,.2,1) both}
-.dona{display:grid;grid-template-columns:150px minmax(0,1fr);gap:20px;align-items:center}
-.dona svg{width:150px;height:150px;display:block}
-.dona svg circle{transition:stroke-dasharray .8s cubic-bezier(.2,.8,.2,1),stroke-dashoffset .8s cubic-bezier(.2,.8,.2,1)}
-.dona .tot{font-weight:700;fill:currentColor;letter-spacing:-.02em}
-.dona .sub{font-size:13px;fill:var(--mute)}
-.leg{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 8px;align-items:center;font-size:15px;padding:6px 0}
-.leg .nm{display:flex;align-items:center;gap:8px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-.leg .dot{width:8px;height:8px;border-radius:50%;flex:none}
-.leg b{font-weight:500;text-align:right}
-.leg small{color:var(--mute);font-size:13px;margin-left:6px}
-@media(max-width:400px){.dona{grid-template-columns:minmax(0,1fr)}.dona svg{margin:0 auto 6px}}
-.empty{color:var(--mute);font-size:15px;margin:0;padding:4px 0}
-.ahTop{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
-.big2{font-size:30px;font-weight:700;letter-spacing:-.025em;line-height:1.1}
-.ahBtns{display:flex;gap:8px}
-.ahBtns button{background:var(--fill);min-height:38px;border-radius:999px;font-size:15px;font-weight:500}
-#ahBarW{margin:14px 0 0}#ahBar{background:var(--acc)}
-.seg.dos{grid-template-columns:repeat(2,minmax(0,1fr))}.seg.dos .thumb{width:calc((100% - 4px)/2)}
-</style>
-<h2 class="st">Mis ahorros</h2>
-<div class="box" id="ahBox">
-  <div class="ahTop"><div><div class="big2 num" id="ahNum">$ 0</div><div class="lbl" id="ahMeta">Plata guardada aparte</div></div>
-  <div class="ahBtns"><button type="button" id="ahGuardar">Guardar</button><button type="button" id="ahSacar">Sacar</button></div></div>
-  <div class="bar" id="ahBarW"><i id="ahBar"></i></div>
+<!-- ============ PAGOS FIJOS ============ -->
+<main id="vFijos" hidden>
+  <p class="hint" style="margin:6px 4px 0">Lo que pagas cada mes o cada quincena: arriendo, servicios, suscripciones. La app lo aparta de lo que puedes gastar.</p>
+  <h2 class="st">Tus pagos fijos <button type="button" id="fjAdd">Agregar</button></h2>
+  <div id="fjLista"></div>
+</main>
+
+<!-- ============ CRÉDITOS ============ -->
+<main id="vCreditos" hidden>
+  <div id="crResumen"></div>
+  <h2 class="st">Tus créditos <button type="button" id="crAdd">Agregar</button></h2>
+  <div class="crs" id="crLista"></div>
+  <h2 class="st">Para pagar menos intereses</h2>
+  <ul class="consejos" id="crConsejos"></ul>
+  <p class="hint" id="usuraNota"></p>
+</main>
 </div>
-<h2 class="st">En qué se va</h2>
-<div class="box" id="catBars"></div>
 
-<style>
-.day{font-size:13px;color:var(--mute);font-weight:500;margin:26px 4px 8px}
-.mov{position:relative;overflow:hidden}
-.mov+.mov .fg::before{content:"";position:absolute;left:16px;right:0;top:0;border-top:1px solid var(--line)}
-.fg{position:relative;background:var(--card);display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 16px;transition:transform .3s cubic-bezier(.2,.8,.2,1);touch-action:pan-y}
-.mov.drag .fg{transition:none}
-.ic{width:10px;height:10px;border-radius:50%}
-.n{font-size:16px}
-.s{font-size:13px;color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.v{font-weight:500;text-align:right}
-.v.pos{color:var(--pos)}.v.tr{color:var(--mute)}
-.del{position:absolute;top:0;right:0;bottom:0;width:90px;border-radius:0;background:var(--neg);color:#fff;font-weight:500;opacity:0;transition:opacity .2s}
-.mov.drag .del,.mov.abierta .del{opacity:1}
-.del:active{transform:none}
-.grp{background:var(--card);border-radius:16px;overflow:hidden;animation:up .5s .16s cubic-bezier(.2,.8,.2,1) both}
-.mov.new .fg{animation:rowin .55s cubic-bezier(.2,.8,.2,1)}
-@keyframes rowin{from{opacity:0;transform:translateY(-8px)}}
-.mov.out{transition:opacity .25s,max-height .3s;opacity:0}
-.tip{font-size:12px;color:var(--mute);text-align:center;margin-top:14px}
-</style>
-<div id="revisar"></div>
-<div id="lista"></div>
-
-<style>
-.fab{position:fixed;right:max(20px,calc(50% - 260px));bottom:calc(24px + env(safe-area-inset-bottom));width:58px;height:58px;padding:0;border-radius:50%;background:var(--ink);color:var(--card);box-shadow:0 8px 24px #0000002e;display:grid;place-items:center;z-index:15}
-.fab svg{width:24px;height:24px}
-.sheet{position:fixed;inset:0;background:#00000059;display:none;align-items:flex-end;justify-content:center;z-index:20}
-.sheet.on{display:flex;animation:fade .2s}
-@keyframes fade{from{opacity:0}}
-.panel{background:var(--card);width:100%;max-width:560px;border-radius:14px 14px 0 0;padding:8px 20px calc(24px + env(safe-area-inset-bottom));max-height:94vh;overflow:auto;overscroll-behavior:contain}
-.sheet.on .panel{animation:rise .38s cubic-bezier(.2,.9,.25,1)}
-@keyframes rise{from{transform:translateY(100%)}}
-.grab{width:36px;height:5px;border-radius:3px;background:var(--line);margin:0 auto 10px}
-.ph{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
-.ph h2{font-size:17px;font-weight:600;margin:0}
-.seg{position:relative;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:var(--fill);padding:2px;border-radius:9px;touch-action:pan-y;user-select:none;-webkit-user-select:none}
-.seg .thumb{position:absolute;top:2px;bottom:2px;left:2px;width:calc((100% - 4px)/3);background:var(--card);border-radius:7px;box-shadow:0 3px 8px #0000001f,0 3px 1px #0000000a;transform:translateX(calc(var(--i,0)*100%));transition:transform .38s cubic-bezier(.3,1.2,.4,1)}
-@media(prefers-color-scheme:dark){.seg .thumb{background:#636366}}
-.seg.drag .thumb{transition:none}
-.seg button{position:relative;z-index:1;min-height:34px;padding:0 4px;font-size:13px;font-weight:500;border-radius:7px}
-.seg button:active{transform:none}
-.seg button[aria-pressed=true]{font-weight:600}
-.amt{display:block;margin:28px 0 24px}
-.amt input{display:block;width:100%;border:0;background:transparent;font-size:50px;font-weight:700;letter-spacing:-.03em;text-align:center;padding:0;font-variant-numeric:tabular-nums}
-.amt input::placeholder{color:var(--line)}
-.amt input:focus-visible{outline:0}
-.q{font-size:13px;color:var(--mute);margin:16px 0 8px}
-.chips{display:flex;flex-wrap:wrap;gap:8px}
-.chips button{min-height:36px;border-radius:999px;background:var(--fill);font-size:15px;padding:0 14px}
-.chips button[aria-pressed=true]{background:var(--ink);color:var(--card)}
-.nota{width:100%;min-height:46px;border:0;border-radius:12px;background:var(--fill);padding:0 14px;font-size:16px;margin-top:18px}
-.go{width:100%;min-height:52px;margin-top:16px;background:var(--ink);color:var(--card);font-weight:600;font-size:17px;border-radius:14px}
-.go.ok{background:var(--pos);color:#fff}
-.pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,9em);align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
-.pair:last-child{border:0}
-.pair input,.in{border:0;background:transparent;text-align:right;font-size:17px;min-height:36px;width:100%;font-variant-numeric:tabular-nums}
-.grpin{background:var(--fill);border-radius:12px;padding:2px 14px}
-.hint{font-size:13px;color:var(--mute);margin:8px 4px 0}
-.btn2{width:100%;margin-top:12px;background:var(--fill);font-weight:500}
-.btn1{width:100%;margin-top:12px;background:var(--ink);color:var(--card);font-weight:600}
-.toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translate(-50%,20px);opacity:0;pointer-events:none;background:var(--ink);color:var(--card);border-radius:14px;padding:8px 8px 8px 16px;display:flex;gap:10px;align-items:center;max-width:calc(100% - 32px);transition:transform .25s,opacity .25s;z-index:30;font-size:14px}
-.toast.on{transform:translate(-50%,0);opacity:1;pointer-events:auto}
-.toast button{color:var(--acc);font-weight:600;min-height:36px;padding:0 10px}
-.ver{font-size:12px;color:var(--mute);text-align:center;margin:18px 0 0}
-</style>
 <button class="fab" id="fab" type="button" aria-label="Anotar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
 
+<div class="tabs"><nav aria-label="Secciones">
+  <button type="button" data-vista="Quincena" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 8.5 8.5H12z" fill="currentColor" stroke="none"/></svg>Quincena</button>
+  <button type="button" data-vista="Fijos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/><path d="M8 14.5h3"/></svg>Pagos fijos</button>
+  <button type="button" data-vista="Creditos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="2.5" y="5.5" width="19" height="13" rx="3"/><path d="M2.5 10h19M6.5 14.5h4"/></svg>Créditos</button>
+</nav></div>
+
+<!-- ============ HOJA: ANOTAR ============ -->
 <div class="sheet" id="shAdd" role="dialog" aria-modal="true" aria-labelledby="addTitle">
   <div class="panel">
     <div class="grab"></div>
-    <div class="ph"><button class="link" type="button" data-close>Cancelar</button><h2 id="addTitle">Anotar</h2><span style="width:72px"></span></div>
+    <div class="ph"><button class="link" type="button" data-close>Cancelar</button><h2 id="addTitle">Anotar</h2><span></span></div>
     <div class="seg" id="seg" role="group" aria-label="Tipo">
       <span class="thumb" aria-hidden="true"></span>
       <button type="button" data-t="gasto" aria-pressed="true">Gasto</button>
       <button type="button" data-t="ingreso" aria-pressed="false">Ingreso</button>
       <button type="button" data-t="traslado" aria-pressed="false">Traslado</button>
     </div>
-    <label class="amt" for="monto"><input id="monto" inputmode="numeric" autocomplete="off" placeholder="$ 0" aria-label="Monto"></label>
+    <label class="amt" for="monto"><input id="monto" class="money" inputmode="numeric" autocomplete="off" placeholder="$ 0" aria-label="Monto"></label>
     <div class="q" id="qCuenta">Sale de</div>
     <div class="chips" id="cuentaChips" role="group" aria-label="Cuenta"></div>
+    <div id="cuotasBox" hidden><div class="q">¿A cuántas cuotas?</div><div class="chips" id="cuotasChips" role="group" aria-label="Cuotas"></div><p class="cuotaInfo" id="cuotaInfo"></p></div>
     <div id="destinoBox"><div class="q">Va para</div><div class="chips" id="destinoChips" role="group" aria-label="Cuenta destino"></div></div>
     <div id="catBox"><div class="q">Categoría</div><div class="chips" id="cats" role="group" aria-label="Categoría"></div></div>
     <input class="nota" id="nota" maxlength="60" placeholder="Nota" autocomplete="off">
@@ -200,380 +107,158 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
   </div>
 </div>
 
+<!-- ============ HOJA: AJUSTES ============ -->
 <div class="sheet" id="shCfg" role="dialog" aria-modal="true" aria-labelledby="shTitle">
   <div class="panel">
     <div class="grab"></div>
-    <div class="ph"><span style="width:72px"></span><h2 id="shTitle">Ajustes</h2><button class="link" type="button" data-close>Listo</button></div>
-    <div class="q" id="shIntro">Saldo por cuenta</div>
+    <div class="ph"><span></span><h2 id="shTitle">Ajustes</h2><button class="link" type="button" data-close>Listo</button></div>
+    <div class="q">Saldo por cuenta</div>
     <div class="grpin" id="saldosBox"></div>
-    <div class="grpin" style="margin-top:10px"><div class="pair"><label for="cfgMeta">Meta de ahorro</label><input class="in" id="cfgMeta" inputmode="numeric" autocomplete="off" placeholder="Opcional"></div></div>
-    <p class="hint" id="shHint"></p>
+    <div class="grpin" style="margin-top:10px"><div class="pair"><label for="cfgMeta">Meta de ahorro</label><input class="in money" id="cfgMeta" inputmode="numeric" autocomplete="off" placeholder="Opcional"></div></div>
+    <p class="hint">Si algún saldo no coincide con el banco, corrígelo y toca Cuadrar.</p>
     <button class="btn2" type="button" id="btnCuadrar">Cuadrar con el banco</button>
-    <div class="q">Próximo pago</div>
-    <div class="grpin"><div class="pair"><label for="cfgPago">Fecha</label><input class="in" id="cfgPago" type="date"></div></div>
+    <div class="q">Métodos de pago</div>
+    <div class="chips" id="cfgCuentas"></div>
+    <p class="hint">Toca uno para agregarlo o quitarlo. Las tarjetas de crédito van en Créditos.</p>
+    <div class="q">Te pagan</div>
+    <div class="grpin">
+      <div class="pair"><label for="cfgFrec">Cada</label><select id="cfgFrec"><option value="quincenal">quincena</option><option value="mensual">mes</option></select></div>
+      <div class="pair"><label for="cfgPago">Próximo pago</label><input class="in" id="cfgPago" type="date"></div>
+    </div>
     <button class="btn2" type="button" id="btnFecha">Guardar cambios</button>
-    <button class="btn1" type="button" id="btnNueva">Empezar quincena</button>
-    <p class="hint" id="nuevaNota"></p>
+    <button class="btn1" type="button" id="btnNueva">Empezar quincena nueva</button>
+    <p class="hint">Arranca con los saldos de arriba y deja atrás los movimientos anteriores.</p>
+    <div class="q">Anotar solo con el correo del banco</div>
+    <div class="grpin" id="correoCfg"></div>
+    <p class="hint" id="correoInfo"></p>
     <div class="q">Respaldo</div>
     <button class="btn2" type="button" id="btnExport">Guardar respaldo</button>
     <button class="btn2" type="button" id="btnImport">Restaurar un respaldo</button>
     <input type="file" id="fileImport" accept="application/json,.json" hidden>
     <p class="hint">Tus datos viven solo en este celular. Guarda un respaldo de vez en cuando, por si lo cambias o se borra la app.</p>
+    <button class="btn2" type="button" id="btnBienvenida">Ver la bienvenida otra vez</button>
     <p class="ver" id="ver"></p>
   </div>
 </div>
+
+<!-- ============ HOJA: AHORROS ============ -->
 <div class="sheet" id="shAh" role="dialog" aria-modal="true" aria-labelledby="ahTitle">
   <div class="panel">
     <div class="grab"></div>
-    <div class="ph"><button class="link" type="button" data-close>Cancelar</button><h2 id="ahTitle">Mis ahorros</h2><span style="width:72px"></span></div>
-    <div class="seg dos" id="ahSeg" role="group" aria-label="Guardar o sacar">
+    <div class="ph"><button class="link" type="button" data-close>Cancelar</button><h2 id="ahTitle">Mis ahorros</h2><span></span></div>
+    <div class="seg" id="ahSeg" role="group" aria-label="Guardar o sacar" style="--n:2">
       <span class="thumb" aria-hidden="true"></span>
       <button type="button" data-ah="in" aria-pressed="true">Guardar</button>
       <button type="button" data-ah="out" aria-pressed="false">Sacar</button>
     </div>
-    <label class="amt" for="ahMonto"><input id="ahMonto" inputmode="numeric" autocomplete="off" placeholder="$ 0" aria-label="Monto"></label>
+    <label class="amt" for="ahMonto"><input id="ahMonto" class="money" inputmode="numeric" autocomplete="off" placeholder="$ 0" aria-label="Monto"></label>
     <div class="q" id="ahQ">Sale de</div>
     <div class="chips" id="ahCu" role="group" aria-label="Cuenta"></div>
     <input class="nota" id="ahNota" maxlength="60" placeholder="Nota" autocomplete="off">
     <button class="go" id="ahOk" type="button">Guardar en ahorros</button>
   </div>
 </div>
+
+<!-- ============ HOJA: EDITAR MOVIMIENTO ============ -->
 <div class="sheet" id="shEdit" role="dialog" aria-modal="true" aria-labelledby="edTitle">
   <div class="panel">
     <div class="grab"></div>
     <div class="ph"><button class="link" type="button" data-close>Cancelar</button><h2 id="edTitle">Editar</h2><button class="link" type="button" id="edGuardar" style="font-weight:600">Guardar</button></div>
-    <label class="amt" for="edMonto"><input id="edMonto" inputmode="numeric" autocomplete="off" aria-label="Monto"></label>
+    <label class="amt" for="edMonto"><input id="edMonto" class="money" inputmode="numeric" autocomplete="off" aria-label="Monto"></label>
     <div id="edDeBox"><div class="q" id="edDeQ">Sale de</div><div class="chips" id="edDe"></div></div>
     <div id="edABox"><div class="q">Va para</div><div class="chips" id="edA"></div></div>
     <div id="edCatBox"><div class="q">Categoría</div><div class="chips" id="edCats"></div></div>
     <input class="nota" id="edNota" maxlength="60" placeholder="Nota" autocomplete="off">
-    <button class="btn2" type="button" id="edBorrar" style="color:var(--neg)">Borrar movimiento</button>
+    <p class="hint" id="edOrigen"></p>
+    <button class="btn2 peligro" type="button" id="edBorrar">Borrar movimiento</button>
   </div>
 </div>
+
+<!-- ============ HOJA: PAGO FIJO ============ -->
+<div class="sheet" id="shFijo" role="dialog" aria-modal="true" aria-labelledby="fjTitle">
+  <div class="panel">
+    <div class="grab"></div>
+    <div class="ph"><button class="link" type="button" data-close>Cancelar</button><h2 id="fjTitle">Pago fijo</h2><button class="link" type="button" id="fjGuardar" style="font-weight:600">Guardar</button></div>
+    <div id="fjPresetBox"><div class="q">Ideas</div><div class="chips" id="fjPresets"></div></div>
+    <div class="q">Qué es</div>
+    <div class="grpin">
+      <div class="pair"><label for="fjNombre">Nombre</label><input class="in" id="fjNombre" maxlength="40" placeholder="Netflix" autocomplete="off"></div>
+      <div class="pair"><label for="fjMonto">Cuánto</label><input class="in money" id="fjMonto" inputmode="numeric" placeholder="$ 0" autocomplete="off"></div>
+    </div>
+    <div class="q">Cada cuánto</div>
+    <div class="seg" id="fjFrec" role="group" aria-label="Frecuencia">
+      <span class="thumb" aria-hidden="true"></span>
+      <button type="button" data-f="mensual" aria-pressed="true">Mensual</button>
+      <button type="button" data-f="quincenal" aria-pressed="false">Quincenal</button>
+      <button type="button" data-f="anual" aria-pressed="false">Anual</button>
+    </div>
+    <div class="grpin" style="margin-top:10px">
+      <div class="pair" id="fjMesRow" hidden><label for="fjMes">Mes</label><select id="fjMes"></select></div>
+      <div class="pair"><label for="fjDia" id="fjDiaLbl">Día de pago</label><input class="in" id="fjDia" inputmode="numeric" maxlength="2" placeholder="1 a 31" autocomplete="off"></div>
+      <div class="pair" id="fjDia2Row" hidden><label for="fjDia2">Segundo pago, día</label><input class="in" id="fjDia2" inputmode="numeric" maxlength="2" placeholder="1 a 31" autocomplete="off"></div>
+    </div>
+    <div class="q">Se paga desde</div>
+    <div class="chips" id="fjCuenta"></div>
+    <div class="q">Categoría</div>
+    <div class="chips" id="fjCats"></div>
+    <div class="grpin" style="margin-top:16px"><div class="pair"><label id="fjAutoLbl">Se cobra solo</label><button type="button" class="sw" id="fjAuto" role="switch" aria-checked="false" aria-labelledby="fjAutoLbl"></button></div></div>
+    <p class="hint">Actívalo si te lo descuentan automático (débito o suscripción). La app lo anota sola el día que toca.</p>
+    <button class="btn2 peligro" type="button" id="fjBorrar">Borrar pago fijo</button>
+  </div>
+</div>
+
+<!-- ============ HOJA: CRÉDITO (agregar o editar) ============ -->
+<div class="sheet" id="shCr" role="dialog" aria-modal="true" aria-labelledby="crTitle">
+  <div class="panel">
+    <div class="grab"></div>
+    <div class="ph"><button class="link" type="button" data-close>Cancelar</button><h2 id="crTitle">Crédito</h2><button class="link" type="button" id="crGuardar" style="font-weight:600">Guardar</button></div>
+    <div class="q">Tipo</div>
+    <div class="chips" id="crTipos"></div>
+    <div class="q">De quién</div>
+    <div class="grpin">
+      <div class="pair"><label for="crEntidad">Entidad</label><input class="in" id="crEntidad" list="entidades" maxlength="40" placeholder="Bancolombia" autocomplete="off"></div>
+      <div class="pair"><label for="crNombre">Nombre</label><input class="in" id="crNombre" maxlength="40" placeholder="Opcional" autocomplete="off"></div>
+    </div>
+    <datalist id="entidades"></datalist>
+    <div id="crCampos"></div>
+    <button class="btn2 peligro" type="button" id="crBorrar">Borrar crédito</button>
+  </div>
+</div>
+
+<!-- ============ HOJA: DETALLE DE CRÉDITO ============ -->
+<div class="sheet" id="shCrVer" role="dialog" aria-modal="true" aria-labelledby="cvTitle">
+  <div class="panel">
+    <div class="grab"></div>
+    <div class="ph"><button class="link" type="button" data-close>Cerrar</button><h2 id="cvTitle">Crédito</h2><button class="link" type="button" id="cvEditar">Editar</button></div>
+    <div id="cvCuerpo"></div>
+    <button class="go" type="button" id="cvPagar">Registrar un pago</button>
+  </div>
+</div>
+
+<!-- ============ HOJA: PAGAR (crédito o pago fijo) ============ -->
+<div class="sheet" id="shPagar" role="dialog" aria-modal="true" aria-labelledby="pgTitle">
+  <div class="panel">
+    <div class="grab"></div>
+    <div class="ph"><button class="link" type="button" data-close>Cancelar</button><h2 id="pgTitle">Pagar</h2><span></span></div>
+    <label class="amt" for="pgMonto"><input id="pgMonto" class="money" inputmode="numeric" autocomplete="off" placeholder="$ 0" aria-label="Monto"></label>
+    <div class="q">Sale de</div>
+    <div class="chips" id="pgCuenta"></div>
+    <p class="cuotaInfo" id="pgInfo"></p>
+    <button class="go" id="pgOk" type="button">Pagar</button>
+  </div>
+</div>
+
 <div class="toast" id="toast" role="status"><span id="toastTxt"></span><button type="button" id="toastUndo">Deshacer</button></div>
 
+<!-- ============ BIENVENIDA ============ -->
+<div class="ob" id="ob" hidden role="dialog" aria-modal="true" aria-label="Bienvenida">
+  <div class="obIn">
+    <div class="obTop"><button class="link" type="button" id="obAtras">Atrás</button><div class="dots" id="obDots" aria-hidden="true"></div><button class="link" type="button" id="obSaltar">Omitir</button></div>
+    <div class="obBody" id="obBody"></div>
+    <div class="obFoot" id="obFoot"></div>
+  </div>
 </div>
-<script>
-const VERSION='1.0.0';
-{
-const $=s=>document.getElementById(s);
-const fmt=n=>new Intl.NumberFormat('es-CO',{style:'currency',currency:'COP',maximumFractionDigits:0}).format(Math.round(n));
-const miles=n=>n?new Intl.NumberFormat('es-CO').format(n):'';
-const digits=v=>Number(String(v).replace(/\D/g,''))||0;
-const signed=v=>{v=String(v).trim();return digits(v)*(v.startsWith('-')?-1:1)};
-const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
-const hoy=()=>iso(new Date());
-const parseD=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
-const dias=(a,b)=>Math.round((parseD(b)-parseD(a))/864e5);
-const CATS=[['comida','Comida','#ff9500'],['transporte','Transporte','#0a84ff'],['salidas','Salidas','#ff2d55'],['u','Universidad','#af52de'],['compras','Compras','#34c759'],['servicios','Servicios','#5ac8fa'],['otros','Otros','#8e8e93']];
-const CU=[['efectivo','Efectivo','Efectivo'],['ahorros','Bancolombia','Cuenta de ahorros Bancolombia'],['nequi','Nequi','Nequi'],['nu','Nu','Nu']];
-const AH=['ahorro','Mis ahorros','Mis ahorros'];const CU2=[...CU,AH];
-const catName=k=>(CATS.find(c=>c[0]===k)||[,'Otros'])[1];
-const catColor=k=>(CATS.find(c=>c[0]===k)||[,,'#8e8e93'])[2];
-const cuName=k=>k==='?'?'Cuenta tuya':(CU2.find(c=>c[0]===k)||[,'Bancolombia'])[1];
-const cuDe=m=>m.cuenta||'ahorros';
-const mem=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){return null}};
-const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
-const TIPOS=['gasto','ingreso','traslado'];
 
-let shown=null,raf=0,prevPor={},prevDash={},nuevo=null;
-let tipo='gasto',cat='comida',cuenta=mem('mq-cuenta')||'efectivo',destino='efectivo',cfg=null,movs=[],loaded=false,store=null,lastId=null,toastT=null;
-if(!CU.some(c=>c[0]===cuenta))cuenta='efectivo';
-
-function animNum(to){const el=$('heroNum');if(shown===null||RM||shown===to){shown=to;el.textContent=fmt(Math.abs(to));return}const from=shown;shown=to;cancelAnimationFrame(raf);const t0=performance.now(),D=700;const step=t=>{const p=Math.min(1,(t-t0)/D),e=1-Math.pow(1-p,3);el.textContent=fmt(Math.abs(from+(to-from)*e));if(p<1)raf=requestAnimationFrame(step)};raf=requestAnimationFrame(step)}
-function norm(c){if(!c)return null;if(c.saldos)return c;return{...c,saldos:{efectivo:0,ahorros:c.monto||0,nequi:0,nu:0},legacy:true}}
-function defPago(){const d=new Date();if(d.getDate()<15)return iso(new Date(d.getFullYear(),d.getMonth(),15));return iso(new Date(d.getFullYear(),d.getMonth()+1,0))}
-function ciclo(){return cfg?movs.filter(m=>m.ts>=cfg.desde):[]}
-
-function cuentas(){
-  const c=ciclo(),h=hoy();let g=0,i=0,a=0,gh=0;const por={};
-  for(const[k]of CU)por[k]=cfg?(cfg.saldos[k]||0):0;
-  por.ahorro=cfg?(cfg.ahorro||0):0;
-  for(const m of c){
-    const k=cuDe(m);
-    if(m.tipo==='gasto'){g+=m.monto;if(por[k]!==undefined)por[k]-=m.monto;if(m.fecha===h)gh+=m.monto}
-    else if(m.tipo==='ingreso'){i+=m.monto;if(por[k]!==undefined)por[k]+=m.monto}
-    else if(m.tipo==='ajuste'){if(k!=='ahorro')a+=m.monto;if(por[k]!==undefined)por[k]+=m.monto}
-    else if(m.tipo==='traslado'){if(por[k]!==undefined)por[k]-=m.monto;if(por[m.a]!==undefined)por[m.a]+=m.monto}
-  }
-  const ini=cfg?CU.reduce((t,[k])=>t+(cfg.saldos[k]||0),0):0;
-  return{g,i,a,gh,por,rest:CU.reduce((t,[k])=>t+por[k],0),base:ini+i+Math.max(0,a)};
-}
-
-function render(){
-  if(!loaded)return;
-  if(!cfg){
-    shown=null;prevPor={};$('heroLbl').textContent='Bienvenido';$('heroNum').textContent=fmt(0);$('heroNum').className='big num';
-    $('heroDaily').textContent='Pon cuánto tienes en cada cuenta para empezar.';
-    $('heroMas').style.display='none';
-    $('heroWarn').innerHTML='<button type="button" class="start" id="heroStart">Empezar</button>';
-    $('heroStart').onclick=abrirCfg;
-  }else{
-    const k=cuentas(),d=dias(hoy(),cfg.pago),dl=Math.max(1,d+1);
-    $('heroMas').style.display='';
-    $('heroLbl').textContent=k.rest>=0?'Disponible':'Te pasaste por';
-    animNum(k.rest);$('heroNum').className='big num'+(k.rest<0?' neg':'');
-    $('heroDaily').innerHTML=k.rest>0?`<b class="num">${esc(fmt(k.rest/dl))}</b> al día · ${dl===1?'último día':esc(dl+' días')}`:'Sin saldo hasta el pago';
-    $('heroBar').style.width=(k.base>0?Math.min(100,k.g/k.base*100):0)+'%';
-    $('heroGastado').textContent=`Gastado ${fmt(k.g)}`;
-    $('heroHoy').textContent=`Hoy ${fmt(k.gh)}`;
-    $('heroCtas').innerHTML=CU.map(([c,n])=>`<div class="cta"><span>${n}</span><b class="num${k.por[c]<0?' neg':''}${prevPor[c]!==undefined&&prevPor[c]!==k.por[c]?' flash':''}">${esc(fmt(k.por[c]))}</b></div>`).join('');prevPor={...k.por};
-    $('heroWarn').innerHTML=d<0?'<p class="aviso">Ya pasó la fecha de pago. Empieza la quincena nueva en Ajustes.</p>':cfg.legacy?'<p class="aviso">Reparte tu saldo entre las cuentas en Ajustes.</p>':'';
-  }
-  renderCats();renderLista();renderRevisar();renderAhorro();
-}
-function renderAhorro(){
-  const v=cfg?cuentas().por.ahorro:0,meta=cfg&&cfg.meta||0;
-  $('ahNum').textContent=fmt(v);
-  $('ahMeta').textContent=meta?`Meta ${fmt(meta)} · ${Math.min(100,Math.round(Math.max(0,v)/meta*100))}%`:'Plata guardada aparte, no cuenta como disponible';
-  $('ahBarW').style.display=meta?'':'none';$('ahBar').style.width=(meta?Math.min(100,Math.max(0,v)/meta*100):0)+'%';
-}
-function renderRevisar(){
-  const p=ciclo().filter(m=>m.revisar).sort((a,b)=>a.ts-b.ts);
-  if(!p.length){$('revisar').innerHTML='';return}
-  const m=p[0],entra=m.cuenta==='?';
-  const ops=CU2.filter(c=>c[0]!=='ahorros').map(([k,n])=>`<button type="button" data-rv="${k}">${n}</button>`).join('')+`<button type="button" data-rv="x">${entra?'Fue un ingreso':'Fue un gasto'}</button>`;
-  $('revisar').innerHTML=`<div class="rev" data-id="${esc(m.id)}"><p>${entra?`Te llegaron <b class="num">${esc(fmt(m.monto))}</b> a Bancolombia desde una cuenta tuya. ¿Desde cuál?`:`Pasaste <b class="num">${esc(fmt(m.monto))}</b> de Bancolombia a una cuenta tuya. ¿A cuál?`}${p.length>1?` <span style="color:var(--mute)">(${p.length-1} más)</span>`:''}</p><div class="chips">${ops}</div></div>`;
-}
-$('revisar').addEventListener('click',e=>{
-  const b=e.target.closest('[data-rv]');if(!b)return;const id=b.closest('.rev').dataset.id;const m=movs.find(x=>x.id===id);if(!m)return;
-  const v=b.dataset.rv,n={...m,revisar:false};
-  if(v==='x'){if(m.cuenta==='?'){n.tipo='ingreso';n.cuenta='ahorros';n.cat='ingreso';n.nota='Ingreso'}else{n.tipo='gasto';n.cat='otros';n.nota='Transferencia'}delete n.a}
-  else if(m.cuenta==='?'){n.cuenta=v;n.nota='Desde '+cuName(v)}else{n.a=v;n.nota='A '+cuName(v)}
-  store.upd(n);
-});
-
-function renderCats(){
-  const s={};for(const m of ciclo())if(m.tipo==='gasto')s[m.cat]=(s[m.cat]||0)+m.monto;
-  const arr=Object.entries(s).sort((a,b)=>b[1]-a[1]);
-  if(!arr.length){$('catBars').innerHTML='<p class="empty">Sin gastos todavía.</p>';prevDash={};return}
-  const tot=arr.reduce((t,x)=>t+x[1],0),R=82,C=2*Math.PI*R,gap=arr.length>1?3:0;let off=0;const fin={};
-  const segs=arr.map(([k,v])=>{const L=v/tot*C;fin[k]={L:Math.max(0.5,L-gap),o:-off};const p=RM?fin[k]:(prevDash[k]||{L:0,o:-off});const c=`<circle data-k="${k}" cx="100" cy="100" r="${R}" fill="none" stroke="${catColor(k)}" stroke-width="18" stroke-linecap="butt" style="stroke-dasharray:${p.L.toFixed(2)} ${C.toFixed(2)};stroke-dashoffset:${p.o.toFixed(2)}" transform="rotate(-90 100 100)"><title>${esc(catName(k))}: ${esc(fmt(v))}</title></circle>`;off+=L;return c}).join('');
-  const t=fmt(tot),fs=t.length>11?22:t.length>9?25:28;
-  const pct=v=>{const p=v/tot*100;return(p<1?'<1':Math.round(p))+'%'};
-  $('catBars').innerHTML=`<div class="dona"><svg viewBox="0 0 200 200" role="img" aria-label="Gastos por categoría, total ${esc(t)}"><circle cx="100" cy="100" r="${R}" fill="none" stroke="var(--fill)" stroke-width="18"/>${segs}<text class="tot" x="100" y="104" text-anchor="middle" font-size="${fs}">${esc(t)}</text><text class="sub" x="100" y="128" text-anchor="middle">gastado</text></svg><div>${arr.map(([k,v])=>`<div class="leg"><span class="nm"><i class="dot" style="background:${catColor(k)}"></i>${esc(catName(k))}</span><b class="num">${esc(fmt(v))}<small>${pct(v)}</small></b></div>`).join('')}</div></div>`;
-  const go=()=>document.querySelectorAll('#catBars circle[data-k]').forEach(c=>{const f=fin[c.dataset.k];c.style.strokeDasharray=f.L.toFixed(2)+' '+C.toFixed(2);c.style.strokeDashoffset=f.o.toFixed(2)});
-  requestAnimationFrame(()=>requestAnimationFrame(go));prevDash=fin;
-}
-
-function etiquetaDia(f){const d=dias(f,hoy());if(d===0)return'Hoy';if(d===1)return'Ayer';const s=parseD(f).toLocaleDateString('es-CO',{weekday:'long',day:'numeric',month:'long'});return s.charAt(0).toUpperCase()+s.slice(1)}
-
-function renderLista(){
-  const c=ciclo().slice().sort((a,b)=>b.ts-a.ts);
-  if(!c.length){$('lista').innerHTML='<h2 class="st">Movimientos</h2><div class="box"><p class="empty">Toca + para anotar el primero.</p></div>';return}
-  let out='',dia='',abierto=false;
-  for(const m of c){
-    if(m.fecha!==dia){if(abierto)out+='</div>';dia=m.fecha;out+=`<div class="day">${esc(etiquetaDia(dia))}</div><div class="grp">`;abierto=true}
-    const h=new Date(m.ts).toLocaleTimeString('es-CO',{hour:'numeric',minute:'2-digit'});
-    let n,sub,cls='',val,col;
-    if(m.tipo==='gasto'){n=m.nota||catName(m.cat);sub=(m.nota?catName(m.cat)+' · ':'')+cuName(cuDe(m));val='−'+fmt(m.monto);col=catColor(m.cat)}
-    else if(m.tipo==='ingreso'){n=m.nota||'Ingreso';sub=cuName(cuDe(m));cls=' pos';val='+'+fmt(m.monto);col='var(--pos)'}
-    else if(m.tipo==='traslado'){n=cuName(cuDe(m))+' → '+cuName(m.a);sub=m.nota||'Traslado';cls=' tr';val=fmt(m.monto);col=(m.a==='ahorro'||m.cuenta==='ahorro')?'var(--acc)':'var(--line)'}
-    else{n='Ajuste';sub=cuName(cuDe(m));cls=m.monto<0?'':' pos';val=(m.monto<0?'−':'+')+fmt(Math.abs(m.monto));col='var(--line)'}
-    out+=`<div class="mov${m.id===nuevo?' new':''}" data-id="${esc(m.id)}"><button type="button" class="del" tabindex="-1">Borrar</button><div class="fg"><i class="ic" style="background:${col}"></i><div><div class="n">${esc(n)}</div><div class="s">${esc(sub+' · '+h)}</div></div><div class="v num${cls}">${esc(val)}</div></div></div>`;
-  }
-  out+='</div><p class="tip">Toca un movimiento para editarlo o deslízalo a la izquierda para borrarlo</p>';
-  $('lista').innerHTML=out;
-}
-
-/* deslizar para borrar, como en iPhone */
-{let row=null,x0=0,y0=0,base=0,dx=0,mode=null,open=null,hadOpen=false;
-const W=90,setX=(r,x)=>{r.querySelector('.fg').style.transform=x?`translateX(${x}px)`:'';if(x)r.classList.add('abierta');else setTimeout(()=>{if(!r.querySelector('.fg').style.transform)r.classList.remove('abierta')},300)};
-const cerrarFila=()=>{if(open){setX(open,0);open=null}};
-const L=$('lista');
-L.addEventListener('pointerdown',e=>{const r=e.target.closest('.mov');if(!r||e.target.closest('.del'))return;hadOpen=!!open;if(open&&open!==r)cerrarFila();row=r;x0=e.clientX;y0=e.clientY;base=open===r?-W:0;dx=0;mode=null});
-L.addEventListener('pointermove',e=>{if(!row)return;const mx=e.clientX-x0,my=e.clientY-y0;if(!mode){if(Math.abs(mx)>8&&Math.abs(mx)>Math.abs(my)){mode='x';row.classList.add('drag');try{row.setPointerCapture(e.pointerId)}catch(_){}}else if(Math.abs(my)>8){row=null;return}else return}dx=Math.min(0,Math.max(-W*1.6,base+mx));setX(row,dx)});
-const fin=()=>{if(!row)return;row.classList.remove('drag');if(mode==='x'){if(dx<-W/2){setX(row,-W);open=row}else{setX(row,0);if(open===row)open=null}}else if(open===row){cerrarFila()}else if(!hadOpen){abrirEdit(row.dataset.id)}row=null};
-L.addEventListener('pointerup',fin);L.addEventListener('pointercancel',fin);
-L.addEventListener('click',e=>{const d=e.target.closest('.del');if(!d)return;const r=d.closest('.mov');const id=r.dataset.id;open=null;r.style.maxHeight=r.offsetHeight+'px';requestAnimationFrame(()=>{r.classList.add('out');r.style.maxHeight='0px'});setTimeout(()=>store.del(id),RM?0:280)});
-document.addEventListener('pointerdown',e=>{if(open&&!e.target.closest('.mov'))cerrarFila()});}
-
-function pintar(){
-  document.querySelectorAll('#seg [data-t]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===tipo));
-  $('seg').style.setProperty('--i',TIPOS.indexOf(tipo));$('seg').querySelector('.thumb').style.transform='';
-  $('cuentaChips').innerHTML=(tipo==='traslado'?CU2:CU).map(([k,n])=>`<button type="button" data-cu="${k}" aria-pressed="${k===cuenta}">${n}</button>`).join('');
-  $('destinoChips').innerHTML=CU2.map(([k,n])=>`<button type="button" data-de="${k}" aria-pressed="${k===destino}">${n}</button>`).join('');
-  $('cats').innerHTML=CATS.map(([k,n])=>`<button type="button" data-c="${k}" aria-pressed="${k===cat}">${n}</button>`).join('');
-  $('qCuenta').textContent=tipo==='ingreso'?'Entra a':'Sale de';
-  $('destinoBox').style.display=tipo==='traslado'?'':'none';
-  $('catBox').style.display=tipo==='gasto'?'':'none';
-  $('btnAnotar').textContent=tipo==='gasto'?'Anotar gasto':tipo==='ingreso'?'Anotar ingreso':'Pasar plata';
-}
-function setTipo(t){tipo=t;if(t!=='traslado'&&cuenta==='ahorro')cuenta='efectivo';if(tipo==='traslado'&&destino===cuenta)destino=CU.find(c=>c[0]!==cuenta)[0];pintar()}
-let justDragged=false;
-$('seg').addEventListener('click',e=>{if(justDragged){justDragged=false;return}const b=e.target.closest('[data-t]');if(b)setTipo(b.dataset.t)});
-{const seg=$('seg'),th=seg.querySelector('.thumb');let x0=null,i0=0,w=1,moved=false;
-seg.addEventListener('pointerdown',e=>{x0=e.clientX;i0=TIPOS.indexOf(tipo);w=(seg.clientWidth-4)/3;moved=false});
-seg.addEventListener('pointermove',e=>{if(x0===null)return;const dx=e.clientX-x0;if(!moved&&Math.abs(dx)<8)return;if(!moved){try{seg.setPointerCapture(e.pointerId)}catch(_){}}moved=true;seg.classList.add('drag');th.style.transform=`translateX(${Math.max(0,Math.min(2*w,i0*w+dx))}px)`});
-seg.addEventListener('pointerup',e=>{if(x0===null)return;seg.classList.remove('drag');if(moved){const i=Math.max(0,Math.min(2,Math.round(i0+(e.clientX-x0)/w)));th.style.transform='';setTipo(TIPOS[i]);justDragged=true;setTimeout(()=>{justDragged=false},80)}x0=null});
-seg.addEventListener('pointercancel',()=>{seg.classList.remove('drag');th.style.transform='';x0=null});}
-$('cuentaChips').addEventListener('click',e=>{const b=e.target.closest('[data-cu]');if(!b)return;cuenta=b.dataset.cu;mem('mq-cuenta',cuenta);pintar()});
-$('destinoChips').addEventListener('click',e=>{const b=e.target.closest('[data-de]');if(!b)return;destino=b.dataset.de;pintar()});
-$('cats').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b)return;cat=b.dataset.c;pintar()});
-$('monto').addEventListener('input',e=>{const v=digits(e.target.value);e.target.value=v?'$ '+miles(v):''});
-$('monto').addEventListener('keydown',e=>{if(e.key==='Enter')anotar()});
-$('nota').addEventListener('keydown',e=>{if(e.key==='Enter')anotar()});
-
-const nuevoId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
-const abrirSheet=id=>$(id).classList.add('on');
-const cerrarSheets=()=>document.querySelectorAll('.sheet.on').forEach(s=>s.classList.remove('on'));
-document.querySelectorAll('.sheet').forEach(s=>s.addEventListener('click',e=>{if(e.target===s||e.target.closest('[data-close]'))cerrarSheets()}));
-document.addEventListener('keydown',e=>{if(e.key==='Escape')cerrarSheets()});
-$('fab').onclick=()=>{if(!loaded)return;if(!cfg){abrirCfg();return}pintar();abrirSheet('shAdd');$('monto').focus()};
-
-function anotar(){
-  if(!loaded||!cfg)return;
-  const v=digits($('monto').value);if(!v){$('monto').focus();return}
-  if(tipo==='traslado'&&destino===cuenta){toast('Escoge dos cuentas distintas',null);return}
-  const m={id:nuevoId(),tipo,monto:v,cuenta,cat:tipo==='gasto'?cat:tipo,nota:$('nota').value.trim().slice(0,60),fecha:hoy(),ts:Date.now()};
-  if(tipo==='traslado')m.a=destino;
-  const bt=$('btnAnotar');bt.classList.add('ok');bt.textContent='Listo';
-  setTimeout(()=>{
-    cerrarSheets();bt.classList.remove('ok');
-    nuevo=m.id;store.add(m);setTimeout(()=>{nuevo=null},700);
-    $('monto').value='';$('nota').value='';
-    const k=cuentas();
-    toast(tipo==='traslado'?`${fmt(v)} de ${cuName(cuenta)} a ${cuName(destino)}`:`Te quedan ${fmt(k.rest)}`,m.id);
-  },RM?0:380);
-}
-$('btnAnotar').onclick=anotar;
-
-function toast(t,id){lastId=id;$('toastTxt').textContent=t;$('toastUndo').style.display=id?'':'none';$('toast').classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>$('toast').classList.remove('on'),4000)}
-$('toastUndo').onclick=()=>{if(lastId)store.del(lastId);lastId=null;$('toast').classList.remove('on')};
-
-function abrirCfg(){
-  const k=cuentas(),nuevoCfg=!cfg;
-  $('shTitle').textContent=nuevoCfg?'Empezar':'Ajustes';
-  $('shHint').textContent=nuevoCfg?'Deja en blanco las cuentas que estén en cero.':'Si algún saldo no coincide con el banco, corrígelo y toca Cuadrar.';
-  $('saldosBox').innerHTML=CU2.map(([c,,full])=>{const v=cfg?k.por[c]:0;return`<div class="pair"><label for="s-${c}">${full}</label><input id="s-${c}" inputmode="numeric" autocomplete="off" placeholder="$ 0" value="${v?esc((v<0?'-':'')+miles(Math.abs(v))):''}"></div>`}).join('');
-  $('cfgMeta').value=cfg&&cfg.meta?miles(cfg.meta):'';
-  CU2.forEach(([c])=>$('s-'+c).addEventListener('input',e=>{const v=e.target.value.trim();e.target.value=(v.startsWith('-')?'-':'')+miles(digits(v))}));
-  $('btnCuadrar').style.display=nuevoCfg?'none':'';$('btnFecha').style.display=nuevoCfg?'none':'';
-  $('cfgPago').value=cfg&&dias(hoy(),cfg.pago)>=0?cfg.pago:defPago();
-  $('btnNueva').textContent=nuevoCfg?'Empezar quincena':'Empezar quincena nueva';
-  $('nuevaNota').textContent=nuevoCfg?'':'Arranca con los saldos de arriba y deja atrás los movimientos anteriores.';
-  $('btnExport').style.display=nuevoCfg?'none':'';
-  $('ver').textContent='Versión '+VERSION;
-  abrirSheet('shCfg');
-}
-const leerSaldos=()=>Object.fromEntries(CU2.map(([c])=>[c,signed($('s-'+c).value)]));
-$('cfgMeta').addEventListener('input',e=>{e.target.value=miles(digits(e.target.value))});
-$('btnAjustes').onclick=()=>{if(loaded)abrirCfg()};
-$('btnNueva').onclick=()=>{
-  const p=$('cfgPago').value;if(!p){$('cfgPago').focus();return}
-  const{ahorro,...s}=leerSaldos(),t=new Date();
-  store.setCfg({saldos:s,ahorro,meta:digits($('cfgMeta').value),pago:p,desde:cfg?Date.now():new Date(t.getFullYear(),t.getMonth(),t.getDate()).getTime()});
-  cerrarSheets();toast(`Quincena lista: ${fmt(Object.values(s).reduce((a,b)=>a+b,0))}`,null);
-};
-$('btnFecha').onclick=()=>{const p=$('cfgPago').value;if(!p)return;const{legacy,...c}=cfg;store.setCfg({...c,pago:p,meta:digits($('cfgMeta').value)});cerrarSheets();toast('Cambios guardados',null)};
-$('btnCuadrar').onclick=()=>{
-  const k=cuentas(),s=leerSaldos();let n=0;
-  for(const[c]of CU2){const dif=s[c]-k.por[c];if(dif!==0){n++;store.add({id:nuevoId(),tipo:'ajuste',monto:dif,cuenta:c,cat:'ajuste',nota:'Cuadre con el banco',fecha:hoy(),ts:Date.now()+n})}}
-  if(cfg.legacy){const{legacy,...c}=cfg;store.setCfg(c)}
-  cerrarSheets();toast(n?`${n===1?'Una cuenta cuadrada':n+' cuentas cuadradas'}`:'Todo estaba cuadrado',null);
-};
-
-/* ---------- respaldo ---------- */
-$('btnExport').onclick=async()=>{
-  const name=`mi-quincena-${hoy()}.json`;
-  const blob=new Blob([JSON.stringify({app:'mi-quincena',v:1,guardado:new Date().toISOString(),...store.dump()})],{type:'application/json'});
-  try{const file=new File([blob],name,{type:'application/json'});
-    if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:'Respaldo Mi quincena'});return}
-  }catch(e){if(e&&e.name==='AbortError')return}
-  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();
-  setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500);toast('Respaldo guardado',null);
-};
-$('btnImport').onclick=()=>$('fileImport').click();
-$('fileImport').addEventListener('change',async e=>{
-  const f=e.target.files&&e.target.files[0];e.target.value='';if(!f)return;
-  try{const x=JSON.parse(await f.text());
-    if(!x||x.app!=='mi-quincena'||!Array.isArray(x.movs))throw 0;
-    if(cfg&&!confirm('Esto reemplaza todo lo que tienes en este celular por el respaldo. ¿Seguir?'))return;
-    store.replace(x);cerrarSheets();toast(`Respaldo restaurado: ${x.movs.length} movimientos`,null);
-  }catch(_){toast('Ese archivo no es un respaldo de Mi quincena',null)}
-});
-
-/* ---------- mis ahorros ---------- */
-let ahModo='in',ahCuenta=CU.some(c=>c[0]===cuenta)?cuenta:'efectivo';
-function pintarAh(){
-  document.querySelectorAll('#ahSeg [data-ah]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.ah===ahModo));
-  $('ahSeg').style.setProperty('--i',ahModo==='in'?0:1);
-  $('ahQ').textContent=ahModo==='in'?'Sale de':'Va para';
-  $('ahCu').innerHTML=CU.map(([k,n])=>`<button type="button" data-ahc="${k}" aria-pressed="${k===ahCuenta}">${n}</button>`).join('');
-  $('ahOk').textContent=ahModo==='in'?'Guardar en ahorros':'Sacar de ahorros';
-}
-const abrirAh=m=>{if(!loaded)return;if(!cfg){abrirCfg();return}ahModo=m;pintarAh();abrirSheet('shAh');$('ahMonto').focus()};
-$('ahGuardar').onclick=()=>abrirAh('in');$('ahSacar').onclick=()=>abrirAh('out');
-$('ahSeg').addEventListener('click',e=>{const b=e.target.closest('[data-ah]');if(b){ahModo=b.dataset.ah;pintarAh()}});
-$('ahCu').addEventListener('click',e=>{const b=e.target.closest('[data-ahc]');if(b){ahCuenta=b.dataset.ahc;pintarAh()}});
-$('ahMonto').addEventListener('input',e=>{const v=digits(e.target.value);e.target.value=v?'$ '+miles(v):''});
-$('ahOk').onclick=()=>{
-  const v=digits($('ahMonto').value);if(!v){$('ahMonto').focus();return}
-  const inn=ahModo==='in',m={id:nuevoId(),tipo:'traslado',monto:v,cuenta:inn?ahCuenta:'ahorro',a:inn?'ahorro':ahCuenta,cat:'traslado',nota:$('ahNota').value.trim().slice(0,60)||(inn?'A mis ahorros':'De mis ahorros'),fecha:hoy(),ts:Date.now()};
-  cerrarSheets();nuevo=m.id;store.add(m);setTimeout(()=>{nuevo=null},700);
-  $('ahMonto').value='';$('ahNota').value='';
-  toast(`${inn?'Guardaste':'Sacaste'} ${fmt(v)}. Ahorros: ${fmt(cuentas().por.ahorro)}`,m.id);
-};
-
-/* ---------- editar ---------- */
-let ed=null;
-function abrirEdit(id){const m=movs.find(x=>x.id===id);if(!m)return;ed={...m};pintarEd();abrirSheet('shEdit')}
-function pintarEd(){
-  const t=ed.tipo;$('edTitle').textContent=t==='gasto'?'Gasto':t==='ingreso'?'Ingreso':t==='traslado'?'Traslado':'Ajuste';
-  $('edMonto').value='$ '+miles(Math.abs(ed.monto));$('edNota').value=ed.nota||'';
-  $('edDeBox').style.display=t==='ajuste'?'none':'';$('edABox').style.display=t==='traslado'?'':'none';$('edCatBox').style.display=t==='gasto'?'':'none';
-  $('edDeQ').textContent=t==='ingreso'?'Entra a':'Sale de';
-  $('edDe').innerHTML=(t==='traslado'?CU2:CU).map(([k,n])=>`<button type="button" data-ed-de="${k}" aria-pressed="${k===ed.cuenta}">${n}</button>`).join('');
-  $('edA').innerHTML=CU2.map(([k,n])=>`<button type="button" data-ed-a="${k}" aria-pressed="${k===ed.a}">${n}</button>`).join('');
-  $('edCats').innerHTML=CATS.map(([k,n])=>`<button type="button" data-ed-c="${k}" aria-pressed="${k===ed.cat}">${n}</button>`).join('');
-}
-$('shEdit').addEventListener('click',e=>{const b=e.target.closest('[data-ed-de],[data-ed-a],[data-ed-c]');if(!b)return;
-  if(b.dataset.edDe)ed.cuenta=b.dataset.edDe;if(b.dataset.edA)ed.a=b.dataset.edA;if(b.dataset.edC)ed.cat=b.dataset.edC;
-  ed.nota=$('edNota').value;const v=digits($('edMonto').value);if(v)ed.monto=ed.tipo==='ajuste'&&ed.monto<0?-v:v;pintarEd()});
-$('edMonto').addEventListener('input',e=>{const v=digits(e.target.value);e.target.value=v?'$ '+miles(v):''});
-$('edGuardar').onclick=()=>{
-  const v=digits($('edMonto').value);if(!v){$('edMonto').focus();return}
-  if(ed.tipo==='traslado'&&ed.a===ed.cuenta){toast('Escoge dos cuentas distintas',null);return}
-  const n={...ed,monto:ed.tipo==='ajuste'&&ed.monto<0?-v:v,nota:$('edNota').value.trim().slice(0,60)};
-  if(n.tipo==='traslado'&&n.cuenta!=='?'&&n.a!=='?')n.revisar=false;
-  store.upd(n);cerrarSheets();toast('Cambios guardados',null)};
-$('edBorrar').onclick=()=>{const id=ed.id;cerrarSheets();setTimeout(()=>store.del(id),RM?0:250)};
-
-/* ---------- almacenamiento en el celular ---------- */
-function localStore(){
-  const K='miquincena-v1';let d={cfg:null,movs:[]};
-  try{d=JSON.parse(localStorage.getItem(K))||d}catch(e){}
-  if(!Array.isArray(d.movs))d.movs=[];
-  const save=()=>{try{localStorage.setItem(K,JSON.stringify(d))}catch(e){toast('No se pudo guardar en el celular',null)}};
-  cfg=norm(d.cfg);movs=d.movs;loaded=true;
-  return{
-    add(m){d.movs.push(m);movs=d.movs;save();render()},
-    del(id){d.movs=d.movs.filter(m=>m.id!==id);movs=d.movs;save();render()},
-    upd(m){d.movs=d.movs.map(x=>x.id===m.id?m:x);movs=d.movs;save();render()},
-    setCfg(c){d.cfg=c;cfg=norm(c);save();render()},
-    dump(){return{cfg:d.cfg,movs:d.movs}},
-    replace(x){d={cfg:x.cfg||null,movs:x.movs};cfg=norm(d.cfg);movs=d.movs;shown=null;prevPor={};save();render()}
-  };
-}
-/* si el usuario abre la app en otra pestaña, mantenerla al día */
-window.addEventListener('storage',e=>{if(e.key==='miquincena-v1'){store=localStore();render()}});
-
-/* ---------- instalar en pantalla de inicio ---------- */
-const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
-const ios=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
-let promptInst=null;
-function avisoInstalar(html){if(standalone||mem('mq-noinst'))return;$('instalar').innerHTML=`<div class="inst">${html}<button type="button" class="x" id="instX" aria-label="Cerrar">✕</button></div>`;$('instX').onclick=()=>{mem('mq-noinst','1');$('instalar').innerHTML=''}}
-if(ios)avisoInstalar('<p>Instálala: toca <b>Compartir</b> y luego <b>Agregar a inicio</b>.</p>');
-window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();promptInst=e;avisoInstalar('<p>Instálala para usarla como app, también sin internet.</p><button type="button" class="ok" id="instOk">Instalar</button>');const b=$('instOk');if(b)b.onclick=async()=>{promptInst.prompt();await promptInst.userChoice;promptInst=null;$('instalar').innerHTML=''}});
-window.addEventListener('appinstalled',()=>{$('instalar').innerHTML=''});
-
-if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
-if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
-
-pintar();
-store=localStore();render();
-}
-</script>
+<script src="./app.js"></script>
 </body>
 </html>
