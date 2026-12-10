@@ -295,3 +295,9 @@ html.oculta .fondo i,html.oculta .escena .gira{animation-play-state:paused}
 .ob::after{right:-48vmax;bottom:-50vmax;background:radial-gradient(circle,#0a84ff 0,#0a84ff00 62%);animation:orbe2 34s ease-in-out infinite alternate}
 .ob{isolation:isolate}
 html.oculta .ob::before,html.oculta .ob::after{animation-play-state:paused}
+
+/* pegar alerta del banco */
+.pegar{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;margin:0 0 14px;border-radius:14px;font-weight:600;color:#fff;background:linear-gradient(#141418,#141418) padding-box,linear-gradient(110deg,#ff9500,#ff2d55 45%,#4f9dff) border-box;border:1.5px solid transparent;box-shadow:0 0 26px -10px #ff2d55,0 0 30px -12px #4f9dff}
+.pegar svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.pegarTxt{min-height:96px;padding:12px 14px;line-height:1.4;resize:vertical;margin:0 0 4px}
+#pegarBox{margin-bottom:8px}

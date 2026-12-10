@@ -1,5 +1,5 @@
 'use strict';
-const VERSION = '2.2.0';
+const VERSION = '2.3.0';
 /* ID de cliente OAuth de Google (tipo "Aplicación web", proyecto "Mi quincena"). Es público: no es una clave secreta.
    Solo funciona desde los orígenes autorizados en Google Cloud (el link de GitHub Pages y localhost:8765). */
 const GOOGLE_CLIENT_ID = '495300128454-vp0l6u5gn0tsfm0iu6n8g0m8uj97r966.apps.googleusercontent.com';
@@ -460,7 +460,7 @@ $('cats').addEventListener('click', e => { const b = e.target.closest('[data-c]'
 $('monto').addEventListener('input', infoCuotas);
 $('monto').addEventListener('keydown', e => { if (e.key === 'Enter') anotar(); });
 $('nota').addEventListener('keydown', e => { if (e.key === 'Enter') anotar(); });
-$('fab').onclick = () => { if (!cfg) { abrirBienvenida(0); return; } if (!RM) $('fab').animate([{ transform: 'none' }, { transform: 'rotate(90deg) scale(.86)' }, { transform: 'none' }], { duration: 420, easing: SPRING }); pintar(); abrirSheet('shAdd'); $('monto').focus(); };
+$('fab').onclick = () => { if (!cfg) { abrirBienvenida(0); return; } $('pegarBox').hidden = true; tipo = 'gasto'; cuotas = 1; if (!RM) $('fab').animate([{ transform: 'none' }, { transform: 'rotate(90deg) scale(.86)' }, { transform: 'none' }], { duration: 420, easing: SPRING }); pintar(); abrirSheet('shAdd'); $('monto').focus(); };
 
 function anotar() {
   if (!cfg) return;
@@ -479,6 +479,41 @@ function anotar() {
   }, RM ? 0 : 380);
 }
 $('btnAnotar').onclick = anotar;
+
+/* ============================================================ pegar alerta del banco (sin Google) */
+const BANCO_TXT = [['ahorros', /bancolombia/], ['nequi', /nequi/], ['daviplata', /daviplata/], ['davivienda', /davivienda/], ['nu', /\bnu\b|cuenta nu|tarjeta nu/], ['bogota', /banco de bogota/], ['bbva', /bbva/], ['lulo', /lulo/], ['dale', /\bdale\b/], ['cajasocial', /caja social/], ['colpatria', /colpatria|scotiabank/], ['avvillas', /av villas/], ['popular', /banco popular/], ['occidente', /de occidente/], ['falabella', /falabella/]];
+function bancoEnTexto(t) {
+  const x = sinTildes(t).toLowerCase();
+  for (const [id, re] of BANCO_TXT) if (re.test(x)) { const c = D.cuentas.find(c => (c.banco || c.id) === id); if (c) return c.id; }
+  return null;
+}
+async function pegarAlerta(texto) {
+  if (texto == null) { try { texto = await navigator.clipboard.readText(); } catch (e) { texto = null; } }
+  if (!texto || !texto.trim()) { $('pegarBox').hidden = false; if (!RM) $('pegarBox').animate([{ opacity: 0, transform: 'translateY(-6px)' }, { opacity: 1, transform: 'none' }], { duration: 320, easing: EASE }); $('pegarTxt').focus(); return; }
+  $('pegarBox').hidden = true; $('pegarTxt').value = '';
+  const p = Alertas.leer(String(texto).slice(0, 600), D.perfil.nombre, D.perfil.cel);
+  if (!p) { toast('No entendí ese mensaje. Anótalo a mano.'); return; }
+  if (p.sensible) { toast('Ese mensaje trae códigos o datos sensibles: no lo leo.'); return; }
+  const hallado = bancoEnTexto(texto), cu = hallado || (D.cuentas.find(c => c.id !== 'efectivo') || D.cuentas[0] || { id: cuenta }).id;
+  if (p.tipo === 'pagotc') { const tc = tarjetas()[0]; if (tc) { cerrarSheets(); setTimeout(() => { abrirPagar({ cr: tc }); $('pgMonto').value = '$ ' + miles(p.monto); pintarPagar(); }, 250); return; } p.tipo = 'gasto'; p.cat = 'deudas'; p.nota = 'Pago de tarjeta'; }
+  if (p.tipo === 'retiro') { tipo = 'traslado'; cuenta = cu; if (D.cuentas.some(c => c.id === 'efectivo')) destino = 'efectivo'; }
+  else if (p.tipo === 'traslado') {
+    tipo = 'traslado';
+    if (p.cuenta === '?') { destino = cu; cuenta = (listaCashAh().find(c => c[0] !== cu) || [cu])[0]; }
+    else { cuenta = cu; const dc = p.a === 'cel' ? cuentaCel() : null; if (dc && dc.id !== cu) destino = dc.id; }
+  }
+  else if (p.tipo === 'ingreso') { tipo = 'ingreso'; cuenta = cu; }
+  else {
+    tipo = 'gasto'; cat = p.cat || 'otros'; cuenta = cu;
+    if (p.tc) { const nb = sinTildes(cuName(cu)).toLowerCase().split(' ')[0]; const tc = tarjetas().find(c => sinTildes(c.entidad || '').toLowerCase().includes(nb)) || tarjetas()[0]; if (tc) cuenta = 'cr:' + tc.id; }
+  }
+  cuotas = 1; pintar();
+  $('monto').value = '$ ' + miles(p.monto); $('nota').value = p.nota || ''; infoCuotas();
+  if (!RM) $('monto').animate([{ transform: 'scale(.82)', opacity: 0, filter: 'blur(8px)' }, { transform: 'none', opacity: 1, filter: 'blur(0)' }], { duration: 520, easing: SPRING });
+  toast(hallado ? 'Listo. Revisa y toca Anotar' : 'No vi el banco: revisa la cuenta y toca Anotar');
+}
+$('btnPegar').onclick = () => pegarAlerta();
+$('pegarLeer').onclick = () => { const t = $('pegarTxt').value; if (t.trim()) pegarAlerta(t); else $('pegarTxt').focus(); };
 
 /* ============================================================ ajustes */
 function abrirCfg() {
@@ -1074,7 +1109,7 @@ const OBP = {
   correo(b, f) {
     const listo = Correo.listo();
     b.innerHTML = `<h2>¿Que se anote solo?</h2><p>Tu banco te manda un correo cada vez que compras o te llega plata. Si quieres, la app los lee y anota los movimientos por ti.</p>
-      <div class="opc" id="obOp">${opcion('si', OB.auto, 'Sí, con mi correo', listo ? 'Inicias sesión con Google una vez' : 'Muy pronto: por ahora queda para después')}${opcion('no', OB.auto, 'No, yo los anoto', 'Con el botón +, toma dos segundos')}</div>
+      <div class="opc" id="obOp">${opcion('si', OB.auto, 'Sí, con mi correo', listo ? 'Inicias sesión con Google una vez' : 'Muy pronto: por ahora queda para después')}${opcion('no', OB.auto, 'No, yo los anoto', 'Con el botón + o pegando el mensaje que te manda el banco')}</div>
       <ul class="priv" style="margin-top:22px">
         <li><svg><use href="#i-check"/></svg><span><b>Solo correos de tus bancos.</b> Busca únicamente los que mandan las entidades que escogiste.</span></li>
         <li><svg><use href="#i-check"/></svg><span><b>Nada sensible.</b> Ignora los correos con códigos, claves, enlaces o promociones.</span></li>
