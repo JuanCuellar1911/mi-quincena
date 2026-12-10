@@ -1,5 +1,5 @@
 'use strict';
-const VERSION = '2.6.0';
+const VERSION = '2.6.1';
 /* ID de cliente OAuth de Google (tipo "Aplicación web", proyecto "Mi quincena"). Es público: no es una clave secreta.
    Solo funciona desde los orígenes autorizados en Google Cloud (el link de GitHub Pages y localhost:8765). */
 const GOOGLE_CLIENT_ID = '495300128454-vp0l6u5gn0tsfm0iu6n8g0m8uj97r966.apps.googleusercontent.com';
@@ -37,9 +37,13 @@ function flip(raiz, cambio) {
   raiz.querySelectorAll('[data-flip]').forEach(e => {
     const a = antes.get(e.dataset.flip), r = e.getBoundingClientRect();
     if (!a) { e.animate([{ opacity: 0, transform: 'scale(.7)', filter: 'blur(6px)' }, { opacity: 1, transform: 'none', filter: 'blur(0)' }], { duration: 420, easing: SPRING }); return; }
-    const dx = a.left - r.left, dy = a.top - r.top, sx = a.width / (r.width || 1);
-    if (Math.abs(dx) + Math.abs(dy) < 1 && Math.abs(sx - 1) < .01) return;
-    e.animate([{ transform: `translate(${dx}px,${dy}px) scale(${sx}, 1)`, transformOrigin: 'top left' }, { transform: 'none', transformOrigin: 'top left' }], { duration: 560, easing: SPRING });
+    /* se mueve de centro a centro y crece parejo (misma escala a lo ancho y a lo alto),
+       así las esquinas redondeadas y el texto nunca se deforman */
+    const dx = (a.left + a.width / 2) - (r.left + r.width / 2), dy = (a.top + a.height / 2) - (r.top + r.height / 2);
+    const s = Math.max(.35, Math.min(1, a.width / (r.width || 1), a.height / (r.height || 1)));
+    if (Math.abs(dx) + Math.abs(dy) < 1 && s > .99) return;
+    const cambiaTam = s < .95;
+    e.animate([{ transform: `translate(${dx}px,${dy}px) scale(${s})`, opacity: cambiaTam ? .55 : 1 }, { transform: 'none', opacity: 1 }], { duration: 560, easing: SPRING });
   });
 }
 /* entrada en cascada: cada bloque llega un poco después del anterior (máximo 320 ms de espera) */
